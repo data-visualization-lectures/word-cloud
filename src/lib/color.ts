@@ -22,11 +22,10 @@ export const getCanvasTextColors = (background: CanvasBackground): { primary: st
 
 /** 品詞 → 色の対応（凡例と描画で同じものを使う） */
 export const getPosColors = (
-  schemeId: string,
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   _background: CanvasBackground,
 ): Record<PosType, string> => {
-  const { colors } = getColorScheme(schemeId)
+  const { colors } = getColorScheme('vivid')
   return Object.fromEntries(
     POS_OPTIONS.map((pos, index) => [pos, colors[index] ?? colors[0]]),
   ) as Record<PosType, string>
@@ -50,7 +49,7 @@ export const createWordColorScale = (
   maxValue: number,
 ): WordColorScale => {
   if (settings.colorRule === 'pos') {
-    const posColors: Record<string, string> = getPosColors(settings.colorSchemeId, settings.canvasBackground)
+    const posColors: Record<string, string> = getPosColors(settings.canvasBackground)
     return (word) => posColors[word.pos ?? '名詞'] ?? FALLBACK_POS_COLOR
   }
 

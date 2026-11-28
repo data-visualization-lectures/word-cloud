@@ -74,3 +74,6 @@ export const DEFAULT_JA_STOPWORDS = [
   'より',
   'また',
 ]
+
+/** ストップワード欄の初期値（1行1語） */
+export const DEFAULT_STOPWORDS_TEXT = DEFAULT_JA_STOPWORDS.join('\n')

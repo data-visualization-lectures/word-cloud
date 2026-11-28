@@ -274,7 +274,7 @@ export const WordCloudPreview = forwardRef<WordCloudPreviewHandle, WordCloudPrev
     URL.revokeObjectURL(url)
   }
 
-  const posColors = getPosColors(settings.colorSchemeId, settings.canvasBackground)
+  const posColors = getPosColors(settings.canvasBackground)
 
   return (
     <section className="preview-panel">
