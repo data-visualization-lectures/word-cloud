@@ -3,7 +3,6 @@ import { useI18n } from '../../i18n'
 import { downloadBlob } from '../../lib/download'
 import { downloadFileName } from '../../lib/image-utils'
 import { sceneToPngBlob } from '../../lib/scene/canvas'
-import { sceneToSvgString } from '../../lib/scene/svg'
 import type { Scene } from '../../lib/scene/types'
 import type { WordFrequency } from '../../types'
 
@@ -20,11 +19,18 @@ export const usePreviewDownloads = ({ scene, words, projectName, pngScale }: Pre
   const { t } = useI18n()
   const hasWords = scene.words.length > 0
 
-  const downloadSvg = useCallback(() => {
+  const downloadSvg = useCallback(async () => {
     if (!hasWords) return
-    const blob = new Blob([sceneToSvgString(scene)], { type: 'image/svg+xml;charset=utf-8' })
-    downloadBlob(blob, downloadFileName('word-cloud', 'svg', projectName))
-  }, [hasWords, scene, projectName])
+    try {
+      // SVG の文字列化に使う react-dom/server は大きいので、書き出すときにだけ読み込む
+      const { sceneToSvgString } = await import('../../lib/scene/svg')
+      const blob = new Blob([sceneToSvgString(scene)], { type: 'image/svg+xml;charset=utf-8' })
+      downloadBlob(blob, downloadFileName('word-cloud', 'svg', projectName))
+    } catch (err) {
+      console.error('Download failed', err)
+      alert(t('preview.downloadFailed'))
+    }
+  }, [hasWords, scene, projectName, t])
 
   const downloadPng = useCallback(async () => {
     if (!hasWords) return
