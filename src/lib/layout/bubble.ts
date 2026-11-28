@@ -13,6 +13,25 @@ const FIRST_TICKS = 260
 const REFINE_TICKS = 90
 const REFINE_ROUNDS = 5
 
+/**
+ * 円どうしの間隔（padding）の上限規則。
+ * 実際に使う間隔は min(padding, GAP_RATIO × 半径の二乗平均平方根) とする。
+ * 円の数が多い・頻度が偏っているなどで円が小さいときに、間隔が円より大きくなって
+ * 図が間隔だけで埋まる（円が点のようになる）のを防ぐ。二乗平均平方根は面積の平均に当たる半径で、
+ * 1 語だけ極端に大きい分布でも、小さい円の半径に引きずられて間隔が 0 近くまで削られることがない。
+ * 上限が効くのは円がかなり小さいときだけで、通常（上限が padding を上回るとき）は padding をそのまま守る。
+ */
+export const BUBBLE_GAP_RATIO = 2
+
+/** 実際に使う円どうしの間隔。radii は最終的な円の半径 */
+export const effectiveBubbleGap = (radii: ArrayLike<number>, padding: number) => {
+  const count = radii.length
+  if (!count) return Math.max(0, padding)
+  let sum = 0
+  for (let i = 0; i < count; i += 1) sum += radii[i] * radii[i]
+  return Math.min(Math.max(0, padding), BUBBLE_GAP_RATIO * Math.sqrt(sum / count))
+}
+
 interface BubbleNode extends SimulationNodeDatum {
   index: number
   /** 頻度の平方根。最終的な半径はこれに共通の倍率を掛けたもの */
@@ -178,68 +197,97 @@ const separate = (nodes: BubbleNode[], scale: number, gap: number, passes: numbe
 }
 
 /**
- * 中心を固定したまま、円どうしの間隔が gap 以上になる最大の半径倍率を求め、
- * そのうえで plot に収まる最大の大きさへ等倍率で拡大する。
- * 拡大は位置と半径に同じ倍率を掛けるので、間隔は広がるだけで重なりは生じない。
+ * 配置した中心 (xs, ys)（シミュレーションの座標）から、plot に収まる最大の円の大きさを求める。
+ *
+ * 最終の座標は、中心を倍率 f で拡縮し、半径を R × base とする。間隔 gap は絶対 px のまま変えられないので、
+ * 組 (i, j) の条件は f·d_ij ≥ R·(base_i + base_j) + gap(R)（d_ij は拡縮前の中心間距離）で、
+ * 間隔の検査と最終の拡縮が同じ f・R で閉じる。plot に収まる条件は円の外接矩形が plot 以内。
+ * R を決めたとき、条件を満たす最小の f は組の条件から決まり、外接矩形は f が大きいほど広がるので、
+ * 「その最小の f で plot に収まるか」が R について単調になる。よって R を二分探索する。
+ * R が十分小さければ gap(R) も小さいので、中心が重なっていない限り必ず解がある（半径は 0 にならない）。
  */
-const finalize = (nodes: BubbleNode[], scale: number, gap: number, plot: Rect): Placement => {
+const finalize = (nodes: BubbleNode[], xs: ArrayLike<number>, ys: ArrayLike<number>, padding: number, rms: number, plot: Rect): Placement => {
   const count = nodes.length
-  // まず plot に合わせて位置と半径を等倍率で揃える（縮小もありうるので、間隔の確保はこのあと）
-  const fitted = fitToPlot(
-    nodes.map((node) => node.x),
-    nodes.map((node) => node.y),
-    nodes,
-    scale,
-    plot,
-  )
-  let radiusScale = fitted.scale
+  const gapAt = (radiusScale: number) => Math.min(padding, BUBBLE_GAP_RATIO * rms * radiusScale)
+
+  // 組ごとの中心間距離と base の和（d が 0 の組は押し広げ損ねた重なりで、解の下限を与える）
+  const pairCount = (count * (count - 1)) / 2
+  const dist = new Float64Array(pairCount)
+  const baseSum = new Float64Array(pairCount)
+  let maxBase = 0
+  let k = 0
   for (let i = 0; i < count; i += 1) {
+    if (nodes[i].base > maxBase) maxBase = nodes[i].base
     for (let j = i + 1; j < count; j += 1) {
-      const dx = fitted.xs[j] - fitted.xs[i]
-      const dy = fitted.ys[j] - fitted.ys[i]
-      const d = Math.sqrt(dx * dx + dy * dy)
-      const limit = ((d - gap) / (nodes[i].base + nodes[j].base)) * (1 - 1e-9)
-      if (limit < radiusScale) radiusScale = limit
+      dist[k] = Math.sqrt((xs[j] - xs[i]) ** 2 + (ys[j] - ys[i]) ** 2)
+      baseSum[k] = nodes[i].base + nodes[j].base
+      k += 1
     }
   }
-  radiusScale = Math.max(radiusScale, 1e-9)
-  // 半径を縮めた分の余白を埋めるよう拡大する（倍率は 1 以上なので間隔は狭まらない）
-  return fitToPlot(Array.from(fitted.xs), Array.from(fitted.ys), nodes, radiusScale, plot)
-}
 
-const fitToPlot = (
-  inXs: number[],
-  inYs: number[],
-  nodes: BubbleNode[],
-  radiusScale: number,
-  plot: Rect,
-): Placement => {
-  const count = nodes.length
-  let minX = Infinity
-  let minY = Infinity
-  let maxX = -Infinity
-  let maxY = -Infinity
-  for (let i = 0; i < count; i += 1) {
-    const r = nodes[i].base * radiusScale
-    minX = Math.min(minX, inXs[i] - r)
-    maxX = Math.max(maxX, inXs[i] + r)
-    minY = Math.min(minY, inYs[i] - r)
-    maxY = Math.max(maxY, inYs[i] + r)
+  /** 半径倍率 R で間隔を保つのに必要な最小の拡縮倍率 f */
+  const minPosition = (radiusScale: number) => {
+    const gap = gapAt(radiusScale) * (1 + 1e-9)
+    let need = 0
+    for (let p = 0; p < pairCount; p += 1) {
+      const f = (radiusScale * baseSum[p] * (1 + 1e-9) + gap) / dist[p]
+      if (f > need) need = f
+    }
+    return need
   }
-  const fit = Math.min(plot.width / (maxX - minX), plot.height / (maxY - minY))
-  // 浮動小数の誤差で plot の外へ出ないよう、わずかに内側へ寄せる
-  const f = fit * (1 - 1e-9)
-  const midX = (minX + maxX) / 2
-  const midY = (minY + maxY) / 2
+  /** 倍率 (f, R) の円の外接矩形の幅・高さ */
+  const extentAt = (f: number, radiusScale: number) => {
+    let minX = Infinity
+    let minY = Infinity
+    let maxX = -Infinity
+    let maxY = -Infinity
+    for (let i = 0; i < count; i += 1) {
+      const r = nodes[i].base * radiusScale
+      const x = xs[i] * f
+      const y = ys[i] * f
+      if (x - r < minX) minX = x - r
+      if (x + r > maxX) maxX = x + r
+      if (y - r < minY) minY = y - r
+      if (y + r > maxY) maxY = y + r
+    }
+    return { minX, minY, maxX, maxY }
+  }
+  // 浮動小数の誤差で plot の外へ出ないよう、わずかに内側を上限にする
+  const limitW = plot.width * (1 - 1e-9)
+  const limitH = plot.height * (1 - 1e-9)
+  const fits = (radiusScale: number) => {
+    const f = minPosition(radiusScale)
+    if (!Number.isFinite(f)) return false
+    const e = extentAt(f, radiusScale)
+    return e.maxX - e.minX <= limitW && e.maxY - e.minY <= limitH
+  }
+
+  // 半径は plot の短辺の半分（最大の円が 1 つだけ plot に内接する大きさ）を超えない
+  let lo = 0
+  let hi = Math.min(limitW, limitH) / (2 * maxBase)
+  if (fits(hi)) {
+    lo = hi
+  } else {
+    for (let iter = 0; iter < 50; iter += 1) {
+      const mid = (lo + hi) / 2
+      if (fits(mid)) lo = mid
+      else hi = mid
+    }
+  }
+  const radiusScale = lo
+  const f = Number.isFinite(minPosition(radiusScale)) ? minPosition(radiusScale) : 0
+  const e = extentAt(f, radiusScale)
+  const midX = (e.minX + e.maxX) / 2
+  const midY = (e.minY + e.maxY) / 2
   const cx = plot.x + plot.width / 2
   const cy = plot.y + plot.height / 2
-  const xs = new Float64Array(count)
-  const ys = new Float64Array(count)
+  const outX = new Float64Array(count)
+  const outY = new Float64Array(count)
   for (let i = 0; i < count; i += 1) {
-    xs[i] = cx + (inXs[i] - midX) * f
-    ys[i] = cy + (inYs[i] - midY) * f
+    outX[i] = cx + xs[i] * f - midX
+    outY[i] = cy + ys[i] * f - midY
   }
-  return { xs, ys, scale: radiusScale * f }
+  return { xs: outX, ys: outY, scale: radiusScale }
 }
 
 /** 配置した円の集まりの外接矩形の縦横比（幅 ÷ 高さ） */
@@ -325,12 +373,15 @@ export const computeBubbleLayout = ({ words, settings, plot }: LayoutInput): Lay
   }
   ordered.sort((a, b) => b.value - a.value)
 
-  const gap = Math.max(0, settings.padding)
+  const padding = Math.max(0, settings.padding)
   const cx = plot.x + plot.width / 2
   const cy = plot.y + plot.height / 2
   const bases = ordered.map((word) => Math.sqrt(word.value))
   const maxBase = bases[0]
   const totalBaseArea = bases.reduce((sum, b) => sum + Math.PI * b * b, 0)
+  /** 半径（= base × 倍率）の二乗平均平方根は、base の二乗平均平方根 × 倍率 */
+  const rms = Math.sqrt(bases.reduce((sum, b) => sum + b * b, 0) / bases.length)
+  const gapAt = (radiusScale: number) => Math.min(padding, BUBBLE_GAP_RATIO * rms * radiusScale)
 
   // 初期の半径倍率は、円の総面積が配置領域のおよそ INITIAL_DENSITY を占める大きさ
   let scale = Math.sqrt((INITIAL_DENSITY * plot.width * plot.height) / totalBaseArea)
@@ -360,13 +411,21 @@ export const computeBubbleLayout = ({ words, settings, plot }: LayoutInput): Lay
   if (nodes.length === 1) {
     nodes[0].x = cx
     nodes[0].y = cy
-    best = finalize(nodes, scale, gap, plot)
+    best = finalize(nodes, [cx], [cy], padding, rms, plot)
   } else {
     for (let round = 0; round <= REFINE_ROUNDS; round += 1) {
       const first = round === 0
+      const gap = gapAt(scale)
       runSimulation(nodes, scale, gap, plot, stretch, first ? FIRST_TICKS : REFINE_TICKS, first ? 1 : 0.4, rng)
       separate(nodes, scale, gap, 60)
-      const placement = finalize(nodes, scale, gap, plot)
+      const placement = finalize(
+        nodes,
+        nodes.map((node) => node.x),
+        nodes.map((node) => node.y),
+        padding,
+        rms,
+        plot,
+      )
       if (!best || placement.scale > best.scale) best = placement
       // 集まりの縦横比が plot より細ければ、寄せる形をその分だけ引き伸ばして次の回に詰め直す
       // （大きい円が少ないと、円の粒の粗さのせいで集まりが縦横比どおりに広がらない）
