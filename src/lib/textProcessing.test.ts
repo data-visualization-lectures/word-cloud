@@ -1395,3 +1395,13 @@ describe('英語の既定ストップワード', () => {
     expect(words).toEqual(expect.arrayContaining(['the', 'is', 'on']))
   })
 })
+
+describe('parseFrequencyTable: 語の結合とストップワード', () => {
+  it('結合先の語がストップワードなら、結合元の語も出力しない', () => {
+    const words = parseFrequencyTable('word,frequency\n可視化,5\n図解,3\n色,2', {
+      stopwords: new Set(['可視化']),
+      wordMerges: { 図解: '可視化' },
+    })
+    expect(words.map((word) => word.text)).toEqual(['色'])
+  })
+})

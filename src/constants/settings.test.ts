@@ -40,9 +40,14 @@ describe('normalizeSettings', () => {
   })
 
   it('新しい設定項目を持たない保存データは、保存時の見た目を保つ値で補う', () => {
-    const restored = normalizeSettings(LEGACY_SAVED as Partial<WordCloudSettings>)
+    const restored = normalizeSettings({ ...LEGACY_SAVED, colorRule: 'frequency' } as Partial<WordCloudSettings>)
     expect(restored.sizeBaseline).toBe('min')
     expect(restored.showLegend).toBe(false)
+  })
+
+  it('品詞で色分けした古い保存データは、当時表示していた品詞の凡例を保つため凡例ありで開く', () => {
+    const restored = normalizeSettings({ ...LEGACY_SAVED, colorRule: 'pos' } as Partial<WordCloudSettings>)
+    expect(restored.showLegend).toBe(true)
   })
 
   it('新しい設定項目が保存されていればその値を使う', () => {

@@ -20,10 +20,13 @@ export const ensureFontsLoaded = async (
   const loading = Promise.all(
     uniqueWeights.map((weight) => document.fonts.load(`${weight} 32px "${family}"`, text)),
   )
-  const timeout = new Promise<void>((resolve) => { setTimeout(resolve, FONT_LOAD_TIMEOUT_MS) })
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const timeout = new Promise<void>((resolve) => { timer = setTimeout(resolve, FONT_LOAD_TIMEOUT_MS) })
   try {
     await Promise.race([loading, timeout])
   } catch {
     // 代替フォントで続行する
+  } finally {
+    clearTimeout(timer)
   }
 }

@@ -45,11 +45,10 @@ export const DEFAULT_SETTINGS: WordCloudSettings = {
 /**
  * sizeBaseline / showLegend が導入される前に保存されたデータに補う値。
  * 開き直したときに保存時の見た目（最小値基準・凡例なし）を保つ。
+ * 当時は品詞で色分けしたときだけ図の下に品詞の凡例を出していたので、その場合は凡例ありで開く。
  */
-const LEGACY_SETTINGS: Pick<WordCloudSettings, 'sizeBaseline' | 'showLegend'> = {
-  sizeBaseline: 'min',
-  showLegend: false,
-}
+const LEGACY_SIZE_BASELINE: WordCloudSettings['sizeBaseline'] = 'min'
+const legacyShowLegend = (colorRule: WordCloudSettings['colorRule']) => colorRule === 'pos'
 
 /**
  * スタイルプリセット。見た目に関する設定だけを上書きし、解析の設定（語数・品詞など）は変えない。
@@ -148,6 +147,8 @@ export const normalizeSettings = (raw?: Partial<WordCloudSettings> | null): Word
     ? POS_OPTIONS.filter((pos) => (raw.enabledPos as unknown[]).includes(pos))
     : []
 
+  const colorRule = oneOf(raw.colorRule, ['scheme', 'pos', 'frequency'], d.colorRule)
+
   return {
     maxWords: Math.round(clampNumber(raw.maxWords, limits.maxWords.min, limits.maxWords.max, d.maxWords)),
     fontSizeRange: normalizeFontSizeRange(raw.fontSizeRange),
@@ -155,7 +156,7 @@ export const normalizeSettings = (raw?: Partial<WordCloudSettings> | null): Word
     padding: clampNumber(raw.padding, limits.padding.min, limits.padding.max, d.padding),
     rotationAngles: normalizeRotationAngles(raw.rotationAngles),
     colorSchemeId: oneOf(raw.colorSchemeId, COLOR_SCHEMES.map(({ id }) => id), d.colorSchemeId),
-    colorRule: oneOf(raw.colorRule, ['scheme', 'pos', 'frequency'], d.colorRule),
+    colorRule,
     aspectRatio: oneOf(raw.aspectRatio, ASPECT_RATIOS.map(({ id }) => id), d.aspectRatio),
     enabledPos: enabledPos.length > 0 ? enabledPos : d.enabledPos,
     excludeNoisePos: booleanOr(raw.excludeNoisePos, d.excludeNoisePos),
@@ -168,7 +169,7 @@ export const normalizeSettings = (raw?: Partial<WordCloudSettings> | null): Word
       raw.minFrequency, limits.minFrequency.min, limits.minFrequency.max, d.minFrequency,
     )),
     sizeScale: oneOf(raw.sizeScale, ['linear', 'sqrt', 'log'], d.sizeScale),
-    sizeBaseline: oneOf(raw.sizeBaseline, ['zero', 'min'], LEGACY_SETTINGS.sizeBaseline),
+    sizeBaseline: oneOf(raw.sizeBaseline, ['zero', 'min'], LEGACY_SIZE_BASELINE),
     fontFamilyId: oneOf(raw.fontFamilyId, FONT_OPTIONS.map(({ id }) => id), d.fontFamilyId),
     fontWeight: Math.round(
       clampNumber(raw.fontWeight, limits.fontWeight.min, limits.fontWeight.max, d.fontWeight) / 100,
@@ -178,6 +179,6 @@ export const normalizeSettings = (raw?: Partial<WordCloudSettings> | null): Word
     layoutSeed: Math.round(clampNumber(raw.layoutSeed, 0, Number.MAX_SAFE_INTEGER, d.layoutSeed)),
     chartTitle: stringOr(raw.chartTitle, ''),
     chartSource: stringOr(raw.chartSource, ''),
-    showLegend: booleanOr(raw.showLegend, LEGACY_SETTINGS.showLegend),
+    showLegend: booleanOr(raw.showLegend, legacyShowLegend(colorRule)),
   }
 }

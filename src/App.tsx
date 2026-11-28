@@ -8,7 +8,7 @@ import { useProjectState } from './hooks/useProjectState'
 import { useToolHeader } from './hooks/useToolHeader'
 import { useWordFrequencies } from './hooks/useWordFrequencies'
 import { useI18n } from './i18n'
-import { blobToBase64 } from './lib/image-utils'
+import { blobToDataUri } from './lib/download'
 import {
   getToolHeader,
   showProcessingToast,
@@ -81,7 +81,7 @@ function App() {
       // サムネイルを作る間の編集で内容が食い違わないよう、先に保存内容を確定させる
       const data = getProjectData()
       const blob = await previewRef.current?.getThumbnailBlob()
-      const thumbnailDataUri = blob ? await blobToBase64(blob) : null
+      const thumbnailDataUri = blob ? await blobToDataUri(blob) : null
       header.showSaveModal({
         name: currentProject.name,
         data,

@@ -465,7 +465,8 @@ export const parseFrequencyTable = (
   }
 
   return applyMerges(Array.from(counts.values()), options.wordMerges)
-    .filter((word) => word.value >= minFrequency)
+    // 結合先の語がストップワードなら除く（テキスト入力の集計と同じ扱い）
+    .filter((word) => word.value >= minFrequency && !stopwords.has(word.text))
     .sort((a, b) => b.value - a.value || a.text.localeCompare(b.text, 'ja'))
     .slice(0, maxWords)
 }

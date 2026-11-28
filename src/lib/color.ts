@@ -102,7 +102,7 @@ export const labelColorOn = (fill: string): string => {
   return contrastRatio(fill, LABEL_DARK) >= contrastRatio(fill, LABEL_LIGHT) ? LABEL_DARK : LABEL_LIGHT
 }
 
-/** 背景設定に対応するキャンバス色（透明は白とみなす）。コントラスト検査や凡例で使う */
+/** 背景設定に対応するキャンバス色（透明は白とみなす）。コントラストの検査に使う */
 export const resolveBackgroundColor = (background: CanvasBackground): string => {
   return CANVAS_BACKGROUND_COLORS[background] ?? '#ffffff'
 }

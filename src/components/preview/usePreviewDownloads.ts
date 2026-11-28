@@ -1,7 +1,6 @@
 import { useCallback } from 'react'
 import { useI18n } from '../../i18n'
-import { downloadBlob } from '../../lib/download'
-import { downloadFileName } from '../../lib/image-utils'
+import { downloadBlob, downloadFileName } from '../../lib/download'
 import { sceneToPngBlob } from '../../lib/scene/canvas'
 import type { Scene } from '../../lib/scene/types'
 import type { WordFrequency } from '../../types'

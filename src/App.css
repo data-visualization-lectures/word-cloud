@@ -174,15 +174,6 @@
   display: none;
 }
 
-.input-with-slider .nouislider-control .noUi-tooltip {
-  background: #1d4ed8;
-  color: #fff;
-  border: none;
-  border-radius: 12px;
-  padding: 0.1rem 0.45rem;
-  font-size: 0.8rem;
-}
-
 .input-with-slider .nouislider-control .noUi-pips,
 .input-with-slider .nouislider-control .noUi-marker,
 .input-with-slider .nouislider-control .noUi-value {
@@ -488,30 +479,6 @@ svg {
   gap: 0.15rem;
   pointer-events: none;
   white-space: nowrap;
-}
-
-.pos-legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.75rem;
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  font-size: 0.8rem;
-  color: #475569;
-}
-
-.pos-legend li {
-  display: flex;
-  align-items: center;
-  gap: 0.35rem;
-}
-
-.pos-swatch {
-  width: 10px;
-  height: 10px;
-  border-radius: 999px;
-  display: inline-block;
 }
 
 @media (max-width: 1100px) {

@@ -22,6 +22,8 @@ interface UseNoUiSliderParams {
   onChange: (values: number[]) => void
   /** ドラッグ中に呼ばれる */
   onSlide?: (values: number[]) => void
+  /** 操作を終えたときに、値が変わっていなくても必ず呼ばれる */
+  onEnd?: () => void
 }
 
 const toNumbers = (values: (number | string)[]) => values.map((value) => Math.round(Number(value)))
@@ -35,14 +37,15 @@ export const useNoUiSlider = ({
   value,
   onChange,
   onSlide,
+  onEnd,
 }: UseNoUiSliderParams): RefObject<HTMLDivElement | null> => {
   const targetRef = useRef<HTMLDivElement | null>(null)
   const sliderRef = useRef<NoUiSliderApi | null>(null)
-  const latest = useRef({ value, onChange, onSlide })
+  const latest = useRef({ value, onChange, onSlide, onEnd })
 
   // 生成・同期の effect より先に宣言し、毎レンダーで最新の値とコールバックを保持する
   useEffect(() => {
-    latest.current = { value, onChange, onSlide }
+    latest.current = { value, onChange, onSlide, onEnd }
   })
 
   useEffect(() => {
@@ -61,17 +64,23 @@ export const useNoUiSlider = ({
       format: { to: (v: number) => Math.round(v).toString(), from: Number },
       pips,
     })
-    const notify = (pick: 'onChange' | 'onSlide') => (values: (number | string)[]) => {
+    const parse = (values: (number | string)[]) => {
       const numbers = toNumbers(values)
-      if (numbers.some(Number.isNaN)) return
+      return numbers.some(Number.isNaN) ? null : numbers
+    }
+    slider.on('slide', (values) => {
+      const numbers = parse(values)
+      if (numbers) latest.current.onSlide?.(numbers)
+    })
+    slider.on('change', (values) => {
+      latest.current.onEnd?.()
+      const numbers = parse(values)
+      if (!numbers) return
       // つまみを押しただけで値が変わっていないときは、確定の通知をしない（無駄な再配置を避ける）
       const current = latest.current.value
       const unchanged = numbers.length === current.length && numbers.every((n, i) => n === current[i])
-      if (pick === 'onChange' && unchanged) return
-      latest.current[pick]?.(numbers)
-    }
-    slider.on('change', notify('onChange'))
-    slider.on('slide', notify('onSlide'))
+      if (!unchanged) latest.current.onChange(numbers)
+    })
     sliderRef.current = slider
     return () => {
       slider.destroy()

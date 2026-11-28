@@ -1,8 +1,6 @@
 import { getFontOption } from '../constants/fonts'
 import type { WordCloudSettings, WordFrequency } from '../types'
 
-export const TEXT_HEIGHT_RATIO = 0.75
-
 /** シード付き擬似乱数（同じシードなら同じ配置を再現するため） */
 export const mulberry32 = (seed: number) => {
   let a = seed >>> 0

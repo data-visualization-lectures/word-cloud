@@ -24,8 +24,6 @@ export const FONT_OPTIONS: FontOption[] = [
   },
 ]
 
-export const DEFAULT_FONT_FAMILY_ID: FontFamilyId = 'sans'
-
 export const getFontOption = (id: FontFamilyId): FontOption => {
   return FONT_OPTIONS.find((option) => option.id === id) ?? FONT_OPTIONS[0]
 }

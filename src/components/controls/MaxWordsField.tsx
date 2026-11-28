@@ -40,11 +40,12 @@ export const MaxWordsField = ({ value, onChange }: MaxWordsFieldProps) => {
       setSliding(next)
       setDraft(null)
     },
-    onChange: ([next]) => {
+    // 値が元に戻っていても、ドラッグを終えたら数値欄を設定値の表示へ戻す
+    onEnd: () => {
       setSliding(null)
       setDraft(null)
-      onChange(next)
     },
+    onChange: ([next]) => onChange(next),
   })
 
   const draftText = draft && draft.baseValue === shown ? draft.text : null

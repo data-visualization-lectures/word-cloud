@@ -1,4 +1,4 @@
-import { forwardRef, useImperativeHandle, useMemo, useState } from 'react'
+import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react'
 import type { ViewMode, WordCloudSettings, WordFrequency } from '../types'
 import { useWordLayout } from '../hooks/useWordLayout'
 import { buildScene } from '../lib/scene/buildScene'
@@ -9,6 +9,9 @@ import { PreviewCanvas } from './preview/PreviewCanvas'
 import { PreviewToolbar } from './preview/PreviewToolbar'
 import { usePreviewDownloads } from './preview/usePreviewDownloads'
 import './preview/preview.css'
+
+/** サムネイル生成が配置の計算完了を待つ上限 */
+const THUMBNAIL_WAIT_MS = 5000
 
 export interface WordCloudPreviewHandle {
   getThumbnailBlob: () => Promise<Blob | null>
@@ -48,18 +51,30 @@ export const WordCloudPreview = forwardRef<WordCloudPreviewHandle, WordCloudPrev
     [layoutWords, words, settings, viewMode, legendLabels],
   )
 
+  // 配置の計算中は、前の配置に新しい設定を合わせた途中の図になる。
+  // 書き出しとサムネイルには、計算が終わった図だけを使う
+  const latest = useRef({ scene, isCalculating })
+  useEffect(() => {
+    latest.current = { scene, isCalculating }
+  })
+
   useImperativeHandle(ref, () => ({
     getThumbnailBlob: async () => {
-      if (!scene.words.length) return null
+      const deadline = Date.now() + THUMBNAIL_WAIT_MS
+      while (latest.current.isCalculating && Date.now() < deadline) {
+        await new Promise((resolve) => { setTimeout(resolve, 100) })
+      }
+      const current = latest.current
+      if (current.isCalculating || !current.scene.words.length) return null
       try {
         // サムネイルは透明背景のとき白地にする
-        return await sceneToPngBlob({ ...scene, background: scene.background ?? '#ffffff' }, 1)
+        return await sceneToPngBlob({ ...current.scene, background: current.scene.background ?? '#ffffff' }, 1)
       } catch (err) {
         console.error('Failed to generate thumbnail', err)
         return null
       }
     },
-  }), [scene])
+  }), [])
 
   const { downloadSvg, downloadPng, downloadCsv } = usePreviewDownloads({ scene, words, projectName, pngScale })
 
@@ -77,7 +92,7 @@ export const WordCloudPreview = forwardRef<WordCloudPreviewHandle, WordCloudPrev
         canvasHeight={scene.height}
         pngScale={pngScale}
         onPngScaleChange={setPngScale}
-        canExportImage={layoutWords.length > 0}
+        canExportImage={layoutWords.length > 0 && !isCalculating}
         canExportCsv={words.length > 0}
         onDownloadSvg={downloadSvg}
         onDownloadPng={downloadPng}
