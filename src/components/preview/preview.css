@@ -1,0 +1,21 @@
+/* 語の移動: 除外や再配置で位置が変わったとき、残った語がなめらかに動く */
+.preview-canvas g.word {
+  cursor: pointer;
+  transition: transform 400ms ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .preview-canvas g.word {
+    transition: none;
+  }
+}
+
+.preview-unplaced {
+  margin-left: 0.75rem;
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  background: #fef3c7;
+  color: #92400e;
+  font-size: 0.8rem;
+  cursor: help;
+}

@@ -153,6 +153,14 @@ const translations = {
   'preview.clickToExclude': { ja: 'クリックで除外', en: 'Click to exclude' },
   'preview.viewCloud': { ja: 'クラウド', en: 'Cloud' },
   'preview.viewBubble': { ja: 'バブル', en: 'Bubble' },
+  'preview.unplaced': { ja: '{count} 語は領域に収まらず未配置', en: '{count} words did not fit and are not placed' },
+  'preview.unplacedHint': {
+    ja: '語数を減らす、文字サイズを下げる、縦横比を変えると収まりやすくなります。',
+    en: 'Reduce the number of words, lower the font size, or change the aspect ratio to fit more words.',
+  },
+  'preview.tooltipCount': { ja: '出現回数', en: 'Count' },
+  'preview.tooltipShare': { ja: '表示中の語の合計に占める割合', en: 'Share of displayed words' },
+  'preview.tooltipPos': { ja: '品詞', en: 'Part of speech' },
   // [追加位置: preview.*]
   'colorRule.frequency': { ja: '頻度', en: 'Frequency' },
   'colorRule.pos': { ja: '品詞', en: 'Part of speech' },
