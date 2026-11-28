@@ -29,12 +29,15 @@ const waitForFonts = async (scene: Scene) => {
   const loading = Promise.all([...byWeight].map(([weight, chars]) => (
     document.fonts.load(`${weight} 32px ${scene.fontFamily}`, [...chars].join('') || 'あA')
   )))
-  const timeout = new Promise<void>((resolve) => { setTimeout(resolve, FONT_LOAD_TIMEOUT_MS) })
+  // 読み込みが終わらない場合でも、時間切れで代替フォントのまま描く
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const timeout = new Promise<void>((resolve) => { timer = setTimeout(resolve, FONT_LOAD_TIMEOUT_MS) })
   try {
-    await Promise.race([loading, timeout])
-    await document.fonts.ready
+    await Promise.race([Promise.all([loading, document.fonts.ready]), timeout])
   } catch {
     // 代替フォントで続行する
+  } finally {
+    clearTimeout(timer)
   }
 }
 

@@ -51,7 +51,12 @@ const LEGACY_SETTINGS: Pick<WordCloudSettings, 'sizeBaseline' | 'showLegend'> = 
   showLegend: false,
 }
 
+/**
+ * スタイルプリセット。見た目に関する設定だけを上書きし、解析の設定（語数・品詞など）は変えない。
+ * 日本語は回転させると読みにくいため、どのプリセットも横書きのみにしている。
+ */
 const STYLE_PRESETS: Record<StylePresetId, Partial<WordCloudSettings>> = {
+  // 文書に貼る図: 無彩色で、凡例を付けて値を読み取れるようにする
   report: {
     rotationAngles: [0],
     colorRule: 'frequency',
@@ -61,26 +66,32 @@ const STYLE_PRESETS: Record<StylePresetId, Partial<WordCloudSettings>> = {
     fontFamilyId: 'sans',
     fontWeight: 700,
     weightByFrequency: true,
+    fontSizeRange: [16, 72],
+    showLegend: true,
   },
+  // 投影する図: 太く、低頻度の語も大きめにして遠くから読めるようにする
   presentation: {
-    rotationAngles: [0, 90],
+    rotationAngles: [0],
     colorRule: 'frequency',
     colorSchemeId: 'vivid',
     canvasBackground: 'white',
     aspectRatio: 'landscape',
     fontFamilyId: 'sans',
     fontWeight: 800,
-    weightByFrequency: true,
+    weightByFrequency: false,
+    fontSizeRange: [24, 96],
   },
+  // 暗い背景のスライド向け
   dark: {
     rotationAngles: [0],
     colorRule: 'frequency',
-    colorSchemeId: 'vivid',
+    colorSchemeId: 'sunset',
     canvasBackground: 'dark',
     aspectRatio: 'landscape',
     fontFamilyId: 'sans',
     fontWeight: 700,
     weightByFrequency: true,
+    fontSizeRange: [18, 78],
   },
 }
 

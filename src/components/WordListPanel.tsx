@@ -66,7 +66,8 @@ export const WordListPanel = ({ words, onExclude, onMerge }: WordListPanelProps)
           <colgroup>
             <col className="wl-col-select" />
             <col className="wl-col-term" />
-            <col className="wl-col-freq" />
+            {/* 棒の幅を保つため、桁数に応じて列を広げる */}
+            <col className="wl-col-freq" style={{ width: `calc(2.6rem + ${String(maxValue).length}ch)` }} />
             <col className="wl-col-share" />
             <col className="wl-col-pos" />
             <col className="wl-col-action" />

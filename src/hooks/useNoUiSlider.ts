@@ -64,6 +64,10 @@ export const useNoUiSlider = ({
     const notify = (pick: 'onChange' | 'onSlide') => (values: (number | string)[]) => {
       const numbers = toNumbers(values)
       if (numbers.some(Number.isNaN)) return
+      // つまみを押しただけで値が変わっていないときは、確定の通知をしない（無駄な再配置を避ける）
+      const current = latest.current.value
+      const unchanged = numbers.length === current.length && numbers.every((n, i) => n === current[i])
+      if (pick === 'onChange' && unchanged) return
       latest.current[pick]?.(numbers)
     }
     slider.on('change', notify('onChange'))
