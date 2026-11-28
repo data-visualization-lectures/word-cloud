@@ -128,6 +128,18 @@ const translations = {
   'controls.chartTitle': { ja: 'タイトル', en: 'Title' },
   'controls.chartSource': { ja: '出典', en: 'Source' },
   'controls.titlePlaceholder': { ja: '任意', en: 'Optional' },
+  'controls.accordionToggle': { ja: '「{name}」の開閉', en: 'Toggle "{name}"' },
+  'controls.rotationCustom': { ja: 'カスタム', en: 'Custom' },
+  'controls.showLegend': { ja: '凡例を表示', en: 'Show legend' },
+  'controls.sizeBaseline': { ja: 'サイズの基準', en: 'Size baseline' },
+  'controls.sizeBaselineZero': { ja: 'ゼロ基準（比を保つ）', en: 'Zero (keep ratios)' },
+  'controls.sizeBaselineMin': { ja: '最小値基準（差を強調）', en: 'Minimum (emphasize gaps)' },
+  'controls.sizeBaselineHint': {
+    ja: 'ゼロ基準は頻度 0 を大きさ 0 として頻度の比を保ちます。最小値基準は最小頻度を最小サイズに割り当て、差を強調します。',
+    en: 'Zero treats frequency 0 as size 0, so size ratios match frequency ratios. Minimum maps the lowest frequency to the smallest size, which emphasizes differences.',
+  },
+  'controls.fontSizeMin': { ja: 'フォントサイズの最小', en: 'Minimum font size' },
+  'controls.fontSizeMax': { ja: 'フォントサイズの最大', en: 'Maximum font size' },
   // [追加位置: controls.*]
 
   'preview.wordCount': { ja: '表示語数', en: 'Displayed words' },
