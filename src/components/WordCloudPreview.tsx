@@ -7,7 +7,10 @@ import { getCanvasSize } from '../constants/aspectRatios'
 import { getCanvasFrame } from '../lib/layout/frame'
 import { CANVAS_BACKGROUND_COLORS } from '../constants/colors'
 import { getFontOption } from '../constants/fonts'
-import { downloadFileName, visualizationToPngBlob } from '../lib/image-utils'
+import { downloadFileName } from '../lib/image-utils'
+import { buildScene } from '../lib/scene/buildScene'
+import { sceneToPngBlob } from '../lib/scene/canvas'
+import { createLegendLabels } from '../lib/scene/legend'
 import { createWordColorScale, getPosColors, labelColorOn } from '../lib/color'
 import { getValueExtent } from '../lib/scales'
 import { POS_OPTIONS } from '../types'
@@ -65,26 +68,24 @@ export const WordCloudPreview = forwardRef<WordCloudPreviewHandle, WordCloudPrev
     return createWordColorScale(settings, words, minValue, maxValue)
   }, [settings, words])
 
+  const legendLabels = useMemo(() => createLegendLabels(t), [t])
+  const scene = useMemo(
+    () => buildScene({ layoutWords, words, settings, viewMode, legendLabels }),
+    [layoutWords, words, settings, viewMode, legendLabels],
+  )
+
   useImperativeHandle(ref, () => ({
     getThumbnailBlob: async () => {
       if (!layoutWords.length || !dimensions.width || !dimensions.height) return null
       try {
-        return await visualizationToPngBlob({
-          layoutWords,
-          colorScale,
-          width: dimensions.width,
-          height: dimensions.height,
-          settings,
-          viewMode,
-          scale: 1,
-          backgroundColor: backgroundColor ?? '#ffffff',
-        })
+        // サムネイルは透明背景のとき白地にする
+        return await sceneToPngBlob({ ...scene, background: scene.background ?? '#ffffff' }, 1)
       } catch (err) {
         console.error('Failed to generate thumbnail', err)
         return null
       }
     },
-  }), [layoutWords, colorScale, dimensions, settings, viewMode, backgroundColor])
+  }), [layoutWords.length, dimensions, scene])
 
   useEffect(() => {
     if (!svgRef.current) return
@@ -237,16 +238,7 @@ export const WordCloudPreview = forwardRef<WordCloudPreviewHandle, WordCloudPrev
   const handleDownloadPng = async () => {
     if (!layoutWords.length || !dimensions.width || !dimensions.height) return
     try {
-      const blob = await visualizationToPngBlob({
-        layoutWords,
-        colorScale,
-        width: dimensions.width,
-        height: dimensions.height,
-        settings,
-        viewMode,
-        scale: pngScale,
-        backgroundColor: backgroundColor ?? (settings.canvasBackground === 'transparent' ? null : '#ffffff'),
-      })
+      const blob = await sceneToPngBlob(scene, pngScale)
       const url = URL.createObjectURL(blob)
       const link = document.createElement('a')
       link.href = url

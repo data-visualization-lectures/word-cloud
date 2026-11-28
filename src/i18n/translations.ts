@@ -144,6 +144,12 @@ const translations = {
   'colorRule.frequency': { ja: '頻度', en: 'Frequency' },
   'colorRule.pos': { ja: '品詞', en: 'Part of speech' },
   'colorRule.scheme': { ja: '単語', en: 'Word' },
+  'legend.frequency': { ja: '出現回数', en: 'Frequency' },
+  'legend.partOfSpeech': { ja: '品詞', en: 'Part of speech' },
+  'legend.range': { ja: '{min}〜{max}', en: '{min}–{max}' },
+  'legend.sizeCloud': { ja: '文字が大きいほど出現回数が多い', en: 'Larger text = more frequent' },
+  'legend.sizeBubble': { ja: '円の面積は出現回数に比例', en: 'Circle area is proportional to frequency' },
+  'legend.colorNotMeaningful': { ja: '色は語を見分けるためのもので、値は表しません', en: 'Colors only tell words apart and carry no value' },
   // [追加位置: legend.*]
 
   'projectList.title': { ja: 'プロジェクトを開く', en: 'Open Project' },
