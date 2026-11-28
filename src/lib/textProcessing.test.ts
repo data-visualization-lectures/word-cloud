@@ -1009,11 +1009,12 @@ describe('computeWordFrequencies（日本語の出力を固定する）', () => 
     `)
   })
 
-  it('半角記号が隣り合う日本語の複合名詞は従来どおり記号ごと結合される', () => {
+  it('記号だけのトークンは日本語の複合名詞を切り、記号は語に含めない', () => {
     expect(computeJa({}, '分析,データを(テスト)する。分析,データも使う。')).toMatchInlineSnapshot(`
       [
-        "分析,データ:2:名詞",
-        "(テスト):1:名詞",
+        "データ:2:名詞",
+        "分析:2:名詞",
+        "テスト:1:名詞",
       ]
     `)
   })
@@ -1172,6 +1173,120 @@ describe('欧文の語の整形', () => {
 
   it('欧文を含む複合名詞の結合は従来どおり（Web分析）', () => {
     expect(tokenTexts('Web分析とデータ分析')).toEqual(['web分析', 'データ分析'])
+  })
+})
+
+describe('記号を含む語の扱い', () => {
+  /** ストップワードなし・最小文字数 1 で集計し、語だけを並べ替えて返す */
+  const words = (text: string, overrides: Partial<Parameters<typeof computeWordFrequencies>[0]> = {}): string[] =>
+    computeWordFrequencies({ text, tokenizer, stopwords: new Set(), maxWords: 400, minTokenLength: 1, ...overrides })
+      .map((word) => word.text)
+      .sort()
+
+  describe('欧文の語の内部・末尾・語頭の記号を保つ', () => {
+    it('C++ / C# / .NET', () => {
+      expect(words('C++とC#と.NET')).toEqual(['.net', 'c#', 'c++'])
+    })
+
+    it('Node.js / Vue.js', () => {
+      expect(words('Node.jsとVue.js')).toEqual(['node.js', 'vue.js'])
+    })
+
+    it('TCP/IP は1語で、続く日本語とは連結しない', () => {
+      expect(words('TCP/IP通信')).toEqual(['tcp/ip', '通信'])
+    })
+
+    it('AT&T / R&D / Q&A', () => {
+      expect(words('AT&T社')).toEqual(['at&t'])
+      expect(words('R&D部門')).toEqual(['r&d', '部門'])
+      expect(words('Q&A and R&D')).toEqual(['and', 'q&a', 'r&d'])
+    })
+
+    it('U.S.A. は文末のピリオドを落として u.s.a', () => {
+      expect(words('U.S.A.')).toEqual(['u.s.a'])
+      expect(words('He moved to the U.S.A. in May.')).toEqual(['he', 'in', 'may', 'moved', 'the', 'to', 'u.s.a'])
+    })
+
+    it('_ で区切られた語（snake_case）と、数字を含む版数', () => {
+      expect(words('foo_bar snake_case')).toEqual(['foo_bar', 'snake_case'])
+      expect(words('version v2.0.1')).toEqual(['v2.0.1', 'version'])
+    })
+
+    it('全角の記号も半角にそろえて保つ', () => {
+      expect(words('Ｃ＋＋とＡＴ＆Ｔ')).toEqual(['at&t', 'c++'])
+      expect(words('ＴＣＰ／ＩＰ')).toEqual(['tcp/ip'])
+    })
+
+    it('記号を含む語は日本語の語と複合名詞にならない', () => {
+      expect(words('ツールNode.js開発')).toEqual(['node.js', 'ツール', '開発'])
+    })
+
+    it('文の句読点・括弧・引用符は、記号を含む語にも付かない', () => {
+      expect(words('We use C++, C#, and Node.js.')).toEqual(['and', 'c#', 'c++', 'node.js', 'use', 'we'])
+      expect(words('I like C++. He likes C#.')).toEqual(['c#', 'c++', 'he', 'i', 'like', 'likes'])
+      expect(words('Hello, world... (C++) [C#] "Node.js"!')).toEqual(['c#', 'c++', 'hello', 'node.js', 'world'])
+    })
+  })
+
+  describe('文末の句読点や空白で離れた記号は語に付けない', () => {
+    it('文末のピリオドは語に付けない', () => {
+      expect(words('Node.js.')).toEqual(['node.js'])
+      expect(words('It is easier. Use Node.js. Vue.js is nice.')).toEqual([
+        'easier', 'is', 'it', 'nice', 'node.js', 'use', 'vue.js',
+      ])
+    })
+
+    it('/ & _ は語の末尾に保たない', () => {
+      expect(words('read/ write& foo_ bar')).toEqual(['bar', 'foo', 'read', 'write'])
+    })
+
+    it('空白を挟んだ記号は語に付けない', () => {
+      expect(words('a + b')).toEqual(['a', 'b'])
+      expect(words('yes / no & maybe # tag')).toEqual(['maybe', 'no', 'tag', 'yes'])
+    })
+
+    it('語頭に保つのは直前に空白なしで付く . だけ（.NET）。# や @ は付けない', () => {
+      expect(words('see .net or #hashtag @user')).toEqual(['.net', 'hashtag', 'or', 'see', 'user'])
+      expect(words('end...Next')).toEqual(['end', 'next'])
+    })
+
+    it('欧文の文字を含まない並び（数値・日付）と記号だけの並びは従来どおり', () => {
+      expect(words('3.14 and 1/2 and 2020-01-05')).toEqual(['and'])
+      expect(words('--- ... !!! ??? ((( ))) ** ++ ==')).toEqual([])
+    })
+
+    it('メールアドレスは構成する語に分かれる', () => {
+      expect(words('foo@bar.com')).toEqual(['bar.com', 'foo'])
+    })
+  })
+
+  describe('日本語の複合名詞は記号の位置で切る', () => {
+    it('半角のカンマ・括弧', () => {
+      expect(words('分析,データ')).toEqual(['データ', '分析'])
+      expect(words('(テスト)')).toEqual(['テスト'])
+      expect(words('人工知能)')).toEqual(['人工知能'])
+    })
+
+    it('全角の記号・句読点・括弧', () => {
+      expect(words('分析／データ＋結果')).toEqual(['データ', '分析', '結果'])
+      expect(words('（テスト）「分析」')).toEqual(['テスト', '分析'])
+      expect(words('分析、データ。結果・まとめ')).toEqual(['まとめ', 'データ', '分析', '結果'])
+    })
+
+    it('記号の前後で複合名詞はそれぞれ組み直される', () => {
+      expect(words('データ,解析結果, 分析')).toEqual(['データ', '分析', '解析結果'])
+      expect(words('機械学習,深層学習')).toEqual(['機械学習', '深層学習'])
+    })
+
+    it('複合名詞なし・表層形でも記号は語に含めない', () => {
+      expect(words('分析,データ(テスト)', { compoundNouns: false })).toEqual(['テスト', 'データ', '分析'])
+      expect(words('分析,データ(テスト)', { tokenForm: 'surface' })).toEqual(['テスト', 'データ', '分析'])
+    })
+
+    it('記号を含む欧文の語は表層形・複合名詞なしでも同じ', () => {
+      expect(words('C++とNode.js', { tokenForm: 'surface' })).toEqual(['c++', 'node.js'])
+      expect(words('C++とNode.js', { compoundNouns: false })).toEqual(['c++', 'node.js'])
+    })
   })
 })
 

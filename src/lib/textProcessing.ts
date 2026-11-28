@@ -13,12 +13,6 @@ const isNoiseNoun = (token: IpadicFeatures): boolean => {
   return NOISE_POS_DETAILS.has(token.pos_detail_1) || NOISE_POS_DETAILS.has(token.pos_detail_2)
 }
 
-const isCompoundNounToken = (token: IpadicFeatures, excludeNoisePos: boolean): boolean => {
-  if (token.pos !== '名詞') return false
-  if (excludeNoisePos && isNoiseNoun(token)) return false
-  return true
-}
-
 const tokenText = (token: IpadicFeatures, tokenForm: TokenForm): string => {
   if (tokenForm === 'surface') return token.surface_form
   if (token.basic_form && token.basic_form !== '*') return token.basic_form
@@ -45,31 +39,95 @@ export interface TokenizeOptions {
 const WESTERN_LETTER = /[\p{Script=Latin}\p{Script=Greek}\p{Script=Cyrillic}]/u
 /** 文字・数字・結合記号のいずれかを含むか。含まなければ記号だけの語 */
 const HAS_WORD_CHAR = /[\p{L}\p{N}\p{M}]/u
-/** 語の前後に付いた句読点・記号 */
-const EDGE_SYMBOLS = /^[^\p{L}\p{N}\p{M}]+|[^\p{L}\p{N}\p{M}]+$/gu
+/** 語を「前の記号 / 本体 / 後ろの記号」に分ける（前後の句読点・記号を取り除くために使う） */
+const EDGE_SYMBOLS_PATTERN = /^([^\p{L}\p{N}\p{M}]*)(.*?)([^\p{L}\p{N}\p{M}]*)$/su
 /** 欧文の語を構成する断片（Kuromoji は英単語を未知語として切り出し、数字は別トークンになる） */
 const WESTERN_PIECE = /^[\p{Script=Latin}\p{Script=Greek}\p{Script=Cyrillic}\p{Nd}]+$/u
 const APOSTROPHES = new Set(["'", '’'])
 const HYPHENS = new Set(['-', '‐', '‑'])
 
+/**
+ * 欧文の文字・数字に空白なしで挟まれていれば語の一部とみなす記号
+ * （Node.js, TCP/IP, AT&T, R&D, snake_case, a+b）。全角は NFKC で半角にそろえて判定する。
+ * これらを含む語は、隣の日本語の語とは複合名詞として連結しない。
+ */
+const WESTERN_INNER_SYMBOLS = new Set(['+', '#', '.', '/', '&', '_'])
+/** 欧文の語の直後に空白なしで続けば語末に保つ記号（C++, C#）。. / & _ は文末の句読点・区切りなので保たない */
+const WESTERN_TRAILING_SYMBOLS = new Set(['+', '#'])
+/** 欧文の語の直前に空白なしで置かれていれば語頭に保つ記号（.NET, .gitignore）。# や @ は付けない */
+const WESTERN_LEADING_SYMBOLS = new Set(['.'])
+/** WESTERN_INNER_SYMBOLS のいずれかを含むか（正規化後の文字列に対して使う） */
+const HAS_INNER_SYMBOL = /[+#./&_]/
+
+const normalizeSymbol = (surface: string): string => surface.normalize('NFKC')
+
+/** 句読点・記号だけのトークン（Kuromoji は半角の . , ( ) - なども名詞として返す。全角は 記号 になる） */
+const isSymbolOnlyToken = (token: IpadicFeatures): boolean => !HAS_WORD_CHAR.test(token.surface_form)
+
+/** 記号を含む欧文の語（c++, tcp/ip, ＡＴ＆Ｔ）か */
+const isWesternWordWithSymbol = (token: IpadicFeatures): boolean => {
+  const text = normalizeSymbol(token.surface_form)
+  return WESTERN_LETTER.test(text) && HAS_INNER_SYMBOL.test(text)
+}
+
+const isCompoundNounToken = (token: IpadicFeatures, excludeNoisePos: boolean): boolean => {
+  if (token.pos !== '名詞') return false
+  // 記号だけの名詞は複合名詞を切る位置。記号自体は語に含めない（分析,データ → 分析 / データ）
+  if (isSymbolOnlyToken(token)) return false
+  // 記号を含む欧文の語（c++, tcp/ip）は隣の日本語の語と連結しない
+  if (isWesternWordWithSymbol(token)) return false
+  if (excludeNoisePos && isNoiseNoun(token)) return false
+  return true
+}
+
+/** Kuromoji の word_position は UTF-16 ではなくコードポイント単位 */
+const codePointLength = (text: string): number => Array.from(text).length
+
 const isAdjacent = (left: IpadicFeatures, right: IpadicFeatures): boolean =>
-  left.word_position + left.surface_form.length === right.word_position
+  left.word_position + codePointLength(left.surface_form) === right.word_position
 
 const isWesternPiece = (token: IpadicFeatures): boolean =>
-  token.pos === '名詞' && WESTERN_PIECE.test(token.surface_form)
+  (token.pos === '名詞' || (token.pos === '記号' && token.pos_detail_1 === 'アルファベット'))
+  && WESTERN_PIECE.test(token.surface_form)
+
+/** 複数文字の記号だけのトークン（"++)" "#." "://"）を1文字ずつに分け、語との隣接を1文字単位で判定できるようにする */
+const splitSymbolTokens = (tokens: IpadicFeatures[]): IpadicFeatures[] =>
+  tokens.flatMap((token) => {
+    const chars = Array.from(token.surface_form)
+    if (chars.length < 2 || !isSymbolOnlyToken(token)) return [token]
+    return chars.map((char, offset) => ({ ...token, surface_form: char, word_position: token.word_position + offset }))
+  })
+
+/** tokens[index] が、直後の欧文の語に空白なしで付く語頭の記号（.NET の .）か */
+const isLeadingSymbol = (tokens: IpadicFeatures[], index: number): boolean => {
+  const token = tokens[index]
+  const next = tokens[index + 1]
+  if (!WESTERN_LEADING_SYMBOLS.has(normalizeSymbol(token.surface_form))) return false
+  if (!next || !isWesternPiece(next) || !isAdjacent(token, next)) return false
+  // "end...Next" のように . が連なる中の最後の1つは語頭とみなさない
+  const previous = tokens[index - 1]
+  if (previous && isAdjacent(previous, token) && WESTERN_LEADING_SYMBOLS.has(normalizeSymbol(previous.surface_form))) {
+    return false
+  }
+  return true
+}
 
 /**
  * Kuromoji は "don't" を don / ' / t に、"state-of-the-art" を state / - / of / - / the / - / art に、
- * "COVID-19" を COVID / - / 19 に分ける。隣り合う断片を1つの語に戻す。
- * 語中のアポストロフィ・ハイフンは保ち（アポストロフィは ' に、ハイフンは - にそろえる）、
- * 欧文の文字を含まない並び（日付 2020-01-05 など）は触らない。
+ * "COVID-19" を COVID / - / 19 に、"Node.js" を Node / . / js に、"C++" を C / ++ に分ける。
+ * 空白なしで隣り合う断片を1つの語に戻す。
+ * - 語中のアポストロフィ・ハイフンは保つ（アポストロフィは ' に、ハイフンは - にそろえる）
+ * - 語中の WESTERN_INNER_SYMBOLS は、両側が欧文の文字・数字のときだけ保つ
+ * - 語末の WESTERN_TRAILING_SYMBOLS（+ #）と語頭の WESTERN_LEADING_SYMBOLS（.）も保つ
+ * 欧文の文字を含まない並び（日付 2020-01-05、数値 3.14 など）は触らない。
  */
 const mergeWesternWords = (tokens: IpadicFeatures[]): IpadicFeatures[] => {
   const result: IpadicFeatures[] = []
   let index = 0
   while (index < tokens.length) {
     const first = tokens[index]
-    if (!isWesternPiece(first)) {
+    const hasLeading = isLeadingSymbol(tokens, index)
+    if (!hasLeading && !isWesternPiece(first)) {
       result.push(first)
       index += 1
       continue
@@ -77,6 +135,10 @@ const mergeWesternWords = (tokens: IpadicFeatures[]): IpadicFeatures[] => {
 
     let text = first.surface_form
     let cursor = index + 1
+    if (hasLeading) {
+      text += tokens[cursor].surface_form
+      cursor += 1
+    }
     while (cursor < tokens.length) {
       const previous = tokens[cursor - 1]
       const current = tokens[cursor]
@@ -86,19 +148,29 @@ const mergeWesternWords = (tokens: IpadicFeatures[]): IpadicFeatures[] => {
         continue
       }
       const following = tokens[cursor + 1]
-      const isConnector = APOSTROPHES.has(current.surface_form) || HYPHENS.has(current.surface_form)
+      const isApostrophe = APOSTROPHES.has(current.surface_form)
+      const isHyphen = HYPHENS.has(current.surface_form)
+      const isInnerSymbol = WESTERN_INNER_SYMBOLS.has(normalizeSymbol(current.surface_form))
       if (
-        isConnector
+        (isApostrophe || isHyphen || isInnerSymbol)
         && following
         && isWesternPiece(following)
         && isAdjacent(previous, current)
         && isAdjacent(current, following)
       ) {
-        text += (APOSTROPHES.has(current.surface_form) ? "'" : '-') + following.surface_form
+        text += (isApostrophe ? "'" : isHyphen ? '-' : current.surface_form) + following.surface_form
         cursor += 2
         continue
       }
       break
+    }
+    while (
+      cursor < tokens.length
+      && WESTERN_TRAILING_SYMBOLS.has(normalizeSymbol(tokens[cursor].surface_form))
+      && isAdjacent(tokens[cursor - 1], tokens[cursor])
+    ) {
+      text += tokens[cursor].surface_form
+      cursor += 1
     }
 
     if (cursor - index === 1 || !WESTERN_LETTER.test(text)) {
@@ -119,33 +191,19 @@ const mergeWesternWords = (tokens: IpadicFeatures[]): IpadicFeatures[] => {
   return result
 }
 
-/** 句読点・記号だけの名詞（Kuromoji は半角の . , ( ) - なども名詞として返す） */
-const isSymbolOnlyToken = (token: IpadicFeatures): boolean => !HAS_WORD_CHAR.test(token.surface_form)
-
-const hasWesternLetter = (token: IpadicFeatures): boolean => WESTERN_LETTER.test(token.surface_form)
-
-/** 欧文の語は前後の句読点・記号を取り除く。日本語の語はそのまま */
-const trimWesternEdges = (text: string): string =>
-  WESTERN_LETTER.test(text) ? text.replace(EDGE_SYMBOLS, '') : text
-
 /**
- * 複合名詞の候補を、欧文の語と記号が混ざっているときだけ記号の位置で分ける。
- * ("easier" + "." が "easier." になるのを防ぐ。日本語だけの候補は従来どおり結合する)
+ * 欧文の語は前後の句読点・記号を取り除く。日本語の語はそのまま。
+ * ただし C++ の語末の + # と .NET の語頭の . は語の一部として残す。
  */
-const splitGroupAtSymbols = (group: IpadicFeatures[]): IpadicFeatures[][] => {
-  if (!group.some(hasWesternLetter) || !group.some(isSymbolOnlyToken)) return [group]
-  const parts: IpadicFeatures[][] = []
-  let current: IpadicFeatures[] = []
-  for (const token of group) {
-    if (isSymbolOnlyToken(token)) {
-      if (current.length > 0) parts.push(current)
-      current = []
-    } else {
-      current.push(token)
-    }
-  }
-  if (current.length > 0) parts.push(current)
-  return parts
+const trimWesternEdges = (text: string): string => {
+  if (!WESTERN_LETTER.test(text)) return text
+  const match = EDGE_SYMBOLS_PATTERN.exec(text)
+  if (!match) return text
+  const [, leading, core, trailing] = match
+  const keptLeading = WESTERN_LEADING_SYMBOLS.has(leading) ? leading : ''
+  const trailingKept = Array.from(trailing).findIndex((char) => !WESTERN_TRAILING_SYMBOLS.has(char))
+  const keptTrailing = trailingKept === -1 ? trailing : trailing.slice(0, trailingKept)
+  return keptLeading + core + keptTrailing
 }
 
 /**
@@ -165,7 +223,7 @@ export const tokenizeText = (
   const compoundMaxLength = Math.min(4, Math.max(2, options.compoundMaxLength ?? 3))
   const tokenForm = options.tokenForm ?? 'basic'
   if (!text.trim()) return []
-  const rawTokens = mergeWesternWords(tokenizer.tokenize(text))
+  const rawTokens = mergeWesternWords(splitSymbolTokens(tokenizer.tokenize(text)))
   const result: TextToken[] = []
 
   const push = (raw: string, pos: string) => {
@@ -191,13 +249,7 @@ export const tokenizeText = (
       }
 
       if (group.length >= 2) {
-        for (const part of splitGroupAtSymbols(group)) {
-          if (part.length >= 2) {
-            push(part.map((item) => item.surface_form).join(''), '名詞')
-          } else {
-            push(tokenText(part[0], tokenForm), '名詞')
-          }
-        }
+        push(group.map((item) => item.surface_form).join(''), '名詞')
         index = cursor
         continue
       }
