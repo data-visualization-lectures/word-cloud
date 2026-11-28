@@ -47,16 +47,6 @@ export interface WordFrequency {
   pos?: string
 }
 
-export interface ProjectMeta {
-  id: string
-  name: string
-  app_name: string
-  storage_path?: string
-  thumbnail_path?: string
-  created_at: string
-  updated_at: string
-}
-
 export interface ProjectData {
   text: string
   stopwordsText: string
@@ -65,17 +55,4 @@ export interface ProjectData {
   wordMerges?: Record<string, string>
   viewMode?: ViewMode
   showBoundingBoxes?: boolean
-}
-
-export interface CreateProjectPayload {
-  name: string
-  app_name: string
-  data: ProjectData
-  thumbnail?: string
-}
-
-export interface UpdateProjectPayload {
-  name?: string
-  data?: ProjectData
-  thumbnail?: string
 }

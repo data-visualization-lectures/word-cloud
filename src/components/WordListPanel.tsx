@@ -79,7 +79,7 @@ export const WordListPanel = ({ words, onExclude, onMerge }: WordListPanelProps)
               <th className="numeric" title={t('controls.share')}>
                 {t('controls.share')}
               </th>
-              <th title={t('controls.posFilter')}>{t('controls.posFilter')}</th>
+              <th title={t('controls.posFilter')}>{t('wordList.pos')}</th>
               <th aria-label={t('controls.exclude')} />
             </tr>
           </thead>

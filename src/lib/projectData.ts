@@ -1,29 +1,34 @@
 import { normalizeSettings } from '../constants/settings'
-import { DEFAULT_JA_STOPWORDS } from '../constants/stopwords'
-import type { InputMode, ProjectData, ViewMode } from '../types'
+import { DEFAULT_STOPWORDS_TEXT } from '../constants/stopwords'
+import type { InputMode, ProjectData, ViewMode, WordCloudSettings } from '../types'
 
 export type RestoredProjectData = Required<ProjectData>
 
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null
+
 const normalizeWordMerges = (raw: unknown): Record<string, string> => {
-  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {}
-  const entries = Object.entries(raw as Record<string, unknown>)
-    .filter(([source, target]) => typeof source === 'string' && typeof target === 'string')
+  if (!isRecord(raw) || Array.isArray(raw)) return {}
+  const entries = Object.entries(raw).filter(([, target]) => typeof target === 'string')
   return Object.fromEntries(entries) as Record<string, string>
 }
 
-export const normalizeProjectData = (raw?: Partial<ProjectData> | null): RestoredProjectData => {
-  const inputMode: InputMode = raw?.inputMode === 'frequency' ? 'frequency' : 'text'
-  const viewMode: ViewMode = raw?.viewMode === 'bubble' ? 'bubble' : 'cloud'
+/**
+ * 保存済みのプロジェクトデータを、アプリが扱える完全な形へ直す。
+ * 古い保存データで欠けているキーは既定値で補い、型の合わない値も既定値に置き換える。
+ */
+export const normalizeProjectData = (raw?: unknown): RestoredProjectData => {
+  const source: Record<string, unknown> = isRecord(raw) ? raw : {}
+  const inputMode: InputMode = source.inputMode === 'frequency' ? 'frequency' : 'text'
+  const viewMode: ViewMode = source.viewMode === 'bubble' ? 'bubble' : 'cloud'
 
   return {
-    text: typeof raw?.text === 'string' ? raw.text : '',
-    stopwordsText: typeof raw?.stopwordsText === 'string'
-      ? raw.stopwordsText
-      : DEFAULT_JA_STOPWORDS.join('\n'),
-    settings: normalizeSettings(raw?.settings),
+    text: typeof source.text === 'string' ? source.text : '',
+    stopwordsText: typeof source.stopwordsText === 'string' ? source.stopwordsText : DEFAULT_STOPWORDS_TEXT,
+    settings: normalizeSettings(source.settings as Partial<WordCloudSettings> | null | undefined),
     inputMode,
-    wordMerges: normalizeWordMerges(raw?.wordMerges),
+    wordMerges: normalizeWordMerges(source.wordMerges),
     viewMode,
-    showBoundingBoxes: raw?.showBoundingBoxes === true,
+    showBoundingBoxes: source.showBoundingBoxes === true,
   }
 }

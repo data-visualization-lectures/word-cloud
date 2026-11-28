@@ -25,6 +25,7 @@ const translations = {
   },
   'wordList.select': { ja: '選択', en: 'Select' },
   'wordList.term': { ja: '語', en: 'Word' },
+  'wordList.pos': { ja: '品詞', en: 'POS' },
   // [追加位置: wordList.*]
 
   'controls.description': {
@@ -184,6 +185,10 @@ const translations = {
   'kuromoji.scriptNotLoaded': { ja: 'kuromojiのスクリプトが読み込まれていません。', en: 'Kuromoji script not loaded.' },
   'kuromoji.dictFailed': { ja: '辞書の読み込みに失敗しました。', en: 'Failed to load dictionary.' },
   'kuromoji.loadFailed': { ja: 'kuromojiの読み込みに失敗しました。', en: 'Failed to load kuromoji.' },
+  'toast.regenerateBeforeSave': {
+    ja: 'テキストまたは入力形式が変更されています。「生成する」を押してから保存してください。',
+    en: 'The text or input mode has changed since the last generation. Press Generate, then save.',
+  },
   // [追加位置: kuromoji.* / status.* / toast.* / header.*]
 
   'color.vivid': { ja: 'ビビッド', en: 'Vivid' },

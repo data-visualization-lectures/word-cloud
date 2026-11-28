@@ -1,15 +1,7 @@
 /// <reference types="vite/client" />
-import React from 'react';
 
-declare global {
-    interface Window {
-        datavizSupabase: any;
-        datavizApiUrl: string;
-    }
-
-    namespace JSX {
-        interface IntrinsicElements {
-            'dataviz-tool-header': any;
-        }
-    }
+interface Window {
+  /** dataviz-auth-client.js が提供する認証クライアント（読み込み前は未定義） */
+  datavizSupabase?: import('./lib/toolHeader').DatavizSupabaseClient
+  datavizApiUrl: string
 }
