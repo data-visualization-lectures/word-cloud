@@ -4,10 +4,6 @@ const translations = {
   'toast.projectLoaded': { ja: 'プロジェクト "{name}" を読み込みました', en: 'Loaded project "{name}"' },
   'toast.projectLoadFailed': { ja: 'プロジェクトの読み込みに失敗しました', en: 'Failed to load project' },
   'toast.generateFirst': { ja: '保存する前にワードクラウドを生成してください。', en: 'Please generate a word cloud before saving.' },
-  'confirm.overwrite': { ja: 'プロジェクト "{name}" を上書き保存しますか？', en: 'Overwrite project "{name}"?' },
-  'toast.saved': { ja: '保存しました', en: 'Saved' },
-  'toast.savedNew': { ja: '新規プロジェクトとして保存しました', en: 'Saved as new project' },
-  'toast.saveFailed': { ja: '保存に失敗しました', en: 'Failed to save' },
   'toast.saveError': { ja: '保存処理中にエラーが発生しました。', en: 'An error occurred while saving.' },
   'status.loadingDict': { ja: '形態素解析辞書を読み込み中です...', en: 'Loading morphological analysis dictionary...' },
   'status.pressGenerate': { ja: '生成ボタンを押してください。', en: 'Press the Generate button.' },
@@ -26,7 +22,6 @@ const translations = {
   'wordList.select': { ja: '選択', en: 'Select' },
   'wordList.term': { ja: '語', en: 'Word' },
   'wordList.pos': { ja: '品詞', en: 'POS' },
-  // [追加位置: wordList.*]
 
   'controls.description': {
     ja: 'テキストを貼り付けるか頻度表を読み込み、「生成する」を押すと Word Cloud / Word Bubble を作成します。',
@@ -45,7 +40,6 @@ const translations = {
   },
   'controls.wordCount': { ja: '語数', en: 'Words' },
   'controls.generate': { ja: '生成する', en: 'Generate' },
-  'controls.inputMode': { ja: '入力', en: 'Input' },
   'controls.inputModeText': { ja: 'テキスト', en: 'Text' },
   'controls.inputModeCsv': { ja: '頻度CSV', en: 'Frequency CSV' },
   'controls.stopwords': { ja: 'ストップワード', en: 'Stop Words' },
@@ -70,7 +64,6 @@ const translations = {
     en: 'Between {min} and {max}pt. Min and max must be at least 4pt apart.',
   },
   'controls.rangeSeparator': { ja: '〜', en: '–' },
-  'controls.debug': { ja: 'デバッグ表示', en: 'Debug Display' },
   'controls.boundingBoxes': { ja: 'バウンディングボックス', en: 'Bounding Boxes' },
   'controls.layout': { ja: 'レイアウト', en: 'Layout' },
   'controls.archimedean': { ja: 'アーキメディアン', en: 'Archimedean' },
@@ -104,7 +97,6 @@ const translations = {
   'controls.sizeScaleSqrt': { ja: '平方根', en: 'Square root' },
   'controls.sizeScaleLog': { ja: '対数', en: 'Log' },
   'controls.wordList': { ja: '語リスト', en: 'Word list' },
-  'controls.wordListHint': { ja: '行をクリックして除外。複数選択して結合できます。', en: 'Click a row to exclude it. Select multiple rows to merge.' },
   'controls.exclude': { ja: '除外', en: 'Exclude' },
   'controls.merge': { ja: '選択した語を結合', en: 'Merge selected' },
   'controls.frequency': { ja: '頻度', en: 'Freq.' },
@@ -141,7 +133,6 @@ const translations = {
   },
   'controls.fontSizeMin': { ja: 'フォントサイズの最小', en: 'Minimum font size' },
   'controls.fontSizeMax': { ja: 'フォントサイズの最大', en: 'Maximum font size' },
-  // [追加位置: controls.*]
 
   'preview.wordCount': { ja: '表示語数', en: 'Displayed words' },
   'preview.ariaLabel': { ja: '日本語ワードクラウド', en: 'Word Cloud' },
@@ -161,7 +152,6 @@ const translations = {
   'preview.tooltipCount': { ja: '出現回数', en: 'Count' },
   'preview.tooltipShare': { ja: '表示中の語の合計に占める割合', en: 'Share of displayed words' },
   'preview.tooltipPos': { ja: '品詞', en: 'Part of speech' },
-  // [追加位置: preview.*]
   'colorRule.frequency': { ja: '頻度', en: 'Frequency' },
   'colorRule.pos': { ja: '品詞', en: 'Part of speech' },
   'colorRule.scheme': { ja: '単語', en: 'Word' },
@@ -172,23 +162,6 @@ const translations = {
   'legend.sizeBubble': { ja: '円の面積は出現回数に比例', en: 'Circle area is proportional to frequency' },
   'legend.colorNotMeaningful': { ja: '色は語を見分けるためのもので、値は表しません', en: 'Colors only tell words apart and carry no value' },
   'legend.other': { ja: 'その他', en: 'Other' },
-  // [追加位置: legend.*]
-
-  'projectList.title': { ja: 'プロジェクトを開く', en: 'Open Project' },
-  'projectList.loading': { ja: '読み込み中...', en: 'Loading...' },
-  'projectList.error': { ja: 'プロジェクト一覧の取得に失敗しました。', en: 'Failed to load project list.' },
-  'projectList.empty': { ja: '保存されたプロジェクトはありません。', en: 'No saved projects.' },
-  'projectList.delete': { ja: '削除', en: 'Delete' },
-  'projectList.deleteConfirm': { ja: '削除?', en: 'Delete?' },
-  'projectList.deleteFailed': { ja: '削除に失敗しました。', en: 'Failed to delete.' },
-
-  'saveModal.title': { ja: 'プロジェクトを保存', en: 'Save Project' },
-  'saveModal.nameLabel': { ja: 'プロジェクト名', en: 'Project Name' },
-  'saveModal.namePlaceholder': { ja: 'プロジェクト名を入力', en: 'Enter project name' },
-  'saveModal.cancel': { ja: 'キャンセル', en: 'Cancel' },
-  'saveModal.save': { ja: '保存', en: 'Save' },
-  'saveModal.saving': { ja: '保存中...', en: 'Saving...' },
-  'saveModal.saveFailed': { ja: '保存に失敗しました。', en: 'Failed to save.' },
 
   'kuromoji.scriptFailed': { ja: 'kuromojiスクリプトの読み込みに失敗しました。', en: 'Failed to load kuromoji script.' },
   'kuromoji.scriptNotLoaded': { ja: 'kuromojiのスクリプトが読み込まれていません。', en: 'Kuromoji script not loaded.' },
@@ -198,7 +171,6 @@ const translations = {
     ja: 'テキストまたは入力形式が変更されています。「生成する」を押してから保存してください。',
     en: 'The text or input mode has changed since the last generation. Press Generate, then save.',
   },
-  // [追加位置: kuromoji.* / status.* / toast.* / header.*]
 
   'color.vivid': { ja: 'ビビッド', en: 'Vivid' },
   'color.sunset': { ja: 'サンセット', en: 'Sunset' },
@@ -215,11 +187,11 @@ const translations = {
 同じテキストからワードクラウドを何度か作り直すと、ストップワードや品詞の選び方で印象が変わります。頻度の高い語はワードクラウドの中央で目立ち、頻度の低い語は周囲に小さく残ります。チャートの色合いを頻度に合わせると、語彙の偏りはさらに分かりやすくなります。色合いだけでなくサイズも頻度を表すので、ワードクラウドは全体の要約になります。ストップワードを増やすと、ワードクラウドはさらに読みやすくなります。
 
 データ分析では、まずテキストをワードクラウドで眺め、気になる語をレポートやスライドへ拾っていく流れがよくあります。形態素解析で名詞を取り出し、複合語をまとめてから頻度を数えると、ワードクラウドは資料として使いやすくなります。書き出したワードクラウドをレポートに載せ、スライドにも同じワードクラウドを置けば、メッセージが揃います。配置や余白、タイトル、フォント、レイアウトを整えれば、図解として使えます。ワードバブルに切り替えると、同じテキストの頻度を円のサイズで比較できます。SVGやPNGで書き出せば、レポートにもスライドにも収まります。`,
-    en: `WordCloud shows Text by Frequency quite clearly. Paste Text then WordCloud draws large terms for high Frequency instead. Report uses one WordCloud so Text is easier. Slide uses WordCloud so long Text stays easy.
+    en: `A word cloud shows which words appear most often in a text. Paste a text, and the word cloud draws frequent words in large type and rare words in small type. A report can use one word cloud to summarize a long text, and a slide can use the same word cloud to open a discussion.
 
-Same Text makes a new WordCloud after StopWords change. High Frequency stays center in WordCloud itself. Low Frequency stays small around WordCloud itself. Color follows Frequency so Text bias is easier. Size follows Frequency so WordCloud summarizes Text well. Add StopWords and WordCloud becomes easier to read.
+Frequency is the only thing a word cloud measures. Size follows frequency, and color follows frequency too, so the bias of a text is easy to see. Stop words such as articles and prepositions are removed first, because their frequency is high in every text. Add your own stop words and the word cloud becomes easier to read.
 
-Analysis starts with WordCloud of Text then notable terms move into Report or Slide next. MorphologicalAnalysis keeps nouns joins compounds counts Frequency and WordCloud becomes usable as material. Export WordCloud into Report next. Reuse WordCloud on Slide and Text story stays aligned. Layout Title Font then WordBubble compares Frequency by circle Size next. SVG or PNG output fits Report and Slide well.`,
+A typical analysis starts with a word cloud of the text, then moves the notable words into a report or a slide. Switch to the word bubble to compare frequency by the area of each circle. Set a title, a font and a layout, then export the word cloud as SVG or PNG so the figure fits the report and the slide.`,
   },
 } as const
 
