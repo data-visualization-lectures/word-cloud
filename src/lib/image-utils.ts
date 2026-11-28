@@ -2,6 +2,7 @@ import { CANVAS_BACKGROUND_COLORS } from '../constants/colors'
 import { getFontOption } from '../constants/fonts'
 import type { ViewMode, WordCloudSettings } from '../types'
 import { labelColorOn, type WordColorScale } from './color'
+import { getCanvasFrame } from './layout/frame'
 import type { LayoutWord } from './layout/types'
 
 export interface DrawOptions {
@@ -52,19 +53,19 @@ export function drawVisualizationToCanvas({
 
   const font = getFontOption(settings.fontFamilyId)
   const titleColor = settings.canvasBackground === 'dark' ? '#f8fafc' : '#0f172a'
-  if (settings.chartTitle.trim()) {
+  const frame = getCanvasFrame(settings, { width, height })
+  ctx.textBaseline = 'alphabetic'
+  if (frame.title) {
     ctx.fillStyle = titleColor
-    ctx.font = `700 18px ${font.cssStack}`
+    ctx.font = `${frame.title.fontWeight} ${frame.title.fontSize}px ${font.cssStack}`
     ctx.textAlign = 'left'
-    ctx.textBaseline = 'top'
-    ctx.fillText(settings.chartTitle.trim(), 16, 12)
+    ctx.fillText(frame.title.text, frame.title.x, frame.title.y)
   }
-  if (settings.chartSource.trim()) {
+  if (frame.source) {
     ctx.fillStyle = settings.canvasBackground === 'dark' ? '#94a3b8' : '#64748b'
-    ctx.font = `500 12px ${font.cssStack}`
+    ctx.font = `${frame.source.fontWeight} ${frame.source.fontSize}px ${font.cssStack}`
     ctx.textAlign = 'right'
-    ctx.textBaseline = 'bottom'
-    ctx.fillText(settings.chartSource.trim(), width - 16, height - 10)
+    ctx.fillText(frame.source.text, frame.source.x, frame.source.y)
   }
 
   for (const word of layoutWords) {

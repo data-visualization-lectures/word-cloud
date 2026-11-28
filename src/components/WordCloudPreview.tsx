@@ -3,7 +3,8 @@ import { select } from 'd3-selection'
 import type { ViewMode, WordCloudSettings, WordFrequency } from '../types'
 import { useWordLayout } from '../hooks/useWordLayout'
 import type { LayoutWord } from '../lib/layout/types'
-import { ASPECT_RATIOS } from '../constants/aspectRatios'
+import { getCanvasSize } from '../constants/aspectRatios'
+import { getCanvasFrame } from '../lib/layout/frame'
 import { CANVAS_BACKGROUND_COLORS } from '../constants/colors'
 import { getFontOption } from '../constants/fonts'
 import { downloadFileName, visualizationToPngBlob } from '../lib/image-utils'
@@ -43,45 +44,21 @@ export const WordCloudPreview = forwardRef<WordCloudPreviewHandle, WordCloudPrev
   const { t } = useI18n()
   const wrapperRef = useRef<HTMLDivElement | null>(null)
   const svgRef = useRef<SVGSVGElement | null>(null)
-  const [dimensions, setDimensions] = useState({ width: 0, height: 0 })
   const [pngScale, setPngScale] = useState(2)
   const [tooltip, setTooltip] = useState<{ x: number; y: number; word: LayoutWord } | null>(null)
 
-  const aspectRatio = useMemo(() => {
-    const config = ASPECT_RATIOS.find((ratio) => ratio.id === settings.aspectRatio)
-    return config?.ratio ?? 16 / 9
-  }, [settings.aspectRatio])
+  const dimensions = getCanvasSize(settings.aspectRatio)
+  const aspectRatio = dimensions.width / dimensions.height
+  const frame = useMemo(
+    () => getCanvasFrame(settings, dimensions),
+    [settings, dimensions],
+  )
 
   const font = getFontOption(settings.fontFamilyId)
   const backgroundColor = CANVAS_BACKGROUND_COLORS[settings.canvasBackground]
   const total = useMemo(() => words.reduce((sum, word) => sum + word.value, 0), [words])
 
-  useEffect(() => {
-    if (!wrapperRef.current) return
-    const element = wrapperRef.current
-    const observer = new ResizeObserver((entries) => {
-      for (const entry of entries) {
-        if (entry.target !== element) continue
-        const { width } = entry.contentRect
-        const nextWidth = Math.floor(width)
-        const nextHeight = Math.floor(width / aspectRatio)
-        setDimensions((prev) => {
-          if (prev.width === nextWidth && prev.height === nextHeight) return prev
-          return { width: nextWidth, height: nextHeight }
-        })
-      }
-    })
-    observer.observe(element)
-    return () => observer.disconnect()
-  }, [aspectRatio])
-
-  const { layoutWords, isCalculating } = useWordLayout(
-    words,
-    Math.max(dimensions.width, 1),
-    Math.max(dimensions.height, 1),
-    settings,
-    viewMode,
-  )
+  const { layoutWords, isCalculating } = useWordLayout(words, settings, viewMode)
 
   const colorScale = useMemo(() => {
     const [minValue, maxValue] = getValueExtent(words)
@@ -130,25 +107,25 @@ export const WordCloudPreview = forwardRef<WordCloudPreviewHandle, WordCloudPrev
     let title = svg.select<SVGTextElement>('text.chart-title')
     if (title.empty()) title = svg.append('text').attr('class', 'chart-title')
     title
-      .attr('x', 16)
-      .attr('y', 26)
+      .attr('x', frame.title?.x ?? 0)
+      .attr('y', frame.title?.y ?? 0)
       .attr('fill', titleFill)
-      .attr('font-size', 18)
-      .attr('font-weight', 700)
+      .attr('font-size', frame.title?.fontSize ?? 0)
+      .attr('font-weight', frame.title?.fontWeight ?? 700)
       .attr('font-family', font.cssStack)
-      .text(settings.chartTitle.trim())
+      .text(frame.title?.text ?? '')
 
     let source = svg.select<SVGTextElement>('text.chart-source')
     if (source.empty()) source = svg.append('text').attr('class', 'chart-source')
     source
-      .attr('x', Math.max(dimensions.width - 16, 16))
-      .attr('y', Math.max(dimensions.height - 12, 20))
+      .attr('x', frame.source?.x ?? 0)
+      .attr('y', frame.source?.y ?? 0)
       .attr('text-anchor', 'end')
       .attr('fill', sourceFill)
-      .attr('font-size', 12)
-      .attr('font-weight', 500)
+      .attr('font-size', frame.source?.fontSize ?? 0)
+      .attr('font-weight', frame.source?.fontWeight ?? 500)
       .attr('font-family', font.cssStack)
-      .text(settings.chartSource.trim())
+      .text(frame.source?.text ?? '')
 
     const wordsSelection = svg
       .selectAll<SVGGElement, LayoutWord>('g.word')
@@ -231,8 +208,7 @@ export const WordCloudPreview = forwardRef<WordCloudPreviewHandle, WordCloudPrev
     font.cssStack,
     backgroundColor,
     settings.canvasBackground,
-    settings.chartTitle,
-    settings.chartSource,
+    frame,
     onExcludeWord,
   ])
 
@@ -298,7 +274,7 @@ export const WordCloudPreview = forwardRef<WordCloudPreviewHandle, WordCloudPrev
     URL.revokeObjectURL(url)
   }
 
-  const posColors = getPosColors(settings.colorSchemeId)
+  const posColors = getPosColors(settings.colorSchemeId, settings.canvasBackground)
 
   return (
     <section className="preview-panel">

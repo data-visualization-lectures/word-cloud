@@ -25,22 +25,13 @@ export const getValueExtent = (words: WordFrequency[]): [number, number] => {
   return [min, max]
 }
 
-export const getCanvasInsets = (settings: WordCloudSettings) => {
-  return {
-    top: settings.chartTitle.trim() ? 40 : 12,
-    bottom: settings.chartSource.trim() ? 28 : 12,
-    left: 12,
-    right: 12,
-  }
-}
-
 const transformValue = (value: number, scale: WordCloudSettings['sizeScale']) => {
   if (scale === 'log') return Math.log1p(Math.max(0, value))
   if (scale === 'sqrt') return Math.sqrt(Math.max(0, value))
   return value
 }
 
-/** 頻度を 0〜1 に正規化する（全語が同じ頻度なら 1） */
+/** 頻度を最小〜最大の範囲で 0〜1 に正規化する（全語が同じ頻度なら 1）。色とウェイトに使う */
 export const scaledUnit = (
   value: number,
   minValue: number,
@@ -60,8 +51,14 @@ export const fontSizeForValue = (
   maxValue: number,
   settings: WordCloudSettings,
 ) => {
-  const unit = scaledUnit(value, minValue, maxValue, settings.sizeScale)
   const [minSize, maxSize] = settings.fontSizeRange
+  if (settings.sizeBaseline === 'zero') {
+    // 頻度0をサイズ0とみなす。最小サイズは可読性のための下限としてだけ使う
+    const tMax = transformValue(maxValue, settings.sizeScale)
+    const unit = tMax > 0 ? transformValue(value, settings.sizeScale) / tMax : 1
+    return Math.max(minSize, unit * maxSize)
+  }
+  const unit = scaledUnit(value, minValue, maxValue, settings.sizeScale)
   return minSize + unit * (maxSize - minSize)
 }
 

@@ -19,6 +19,7 @@ const translations = {
   'processing.projectLoad': { ja: 'プロジェクトを読み込み中です', en: 'Loading project...' },
   'processing.projectSave': { ja: 'プロジェクトを保存中です', en: 'Saving project...' },
   'processing.savePrep': { ja: '保存準備中です', en: 'Preparing save...' },
+  // [追加位置: wordList.*]
 
   'controls.description': {
     ja: 'テキストを貼り付けるか頻度表を読み込み、「生成する」を押すと Word Cloud / Word Bubble を作成します。',
@@ -121,6 +122,7 @@ const translations = {
   'controls.chartTitle': { ja: 'タイトル', en: 'Title' },
   'controls.chartSource': { ja: '出典', en: 'Source' },
   'controls.titlePlaceholder': { ja: '任意', en: 'Optional' },
+  // [追加位置: controls.*]
 
   'preview.wordCount': { ja: '表示語数', en: 'Displayed words' },
   'preview.ariaLabel': { ja: '日本語ワードクラウド', en: 'Word Cloud' },
@@ -132,9 +134,11 @@ const translations = {
   'preview.clickToExclude': { ja: 'クリックで除外', en: 'Click to exclude' },
   'preview.viewCloud': { ja: 'クラウド', en: 'Cloud' },
   'preview.viewBubble': { ja: 'バブル', en: 'Bubble' },
+  // [追加位置: preview.*]
   'colorRule.frequency': { ja: '頻度', en: 'Frequency' },
   'colorRule.pos': { ja: '品詞', en: 'Part of speech' },
   'colorRule.scheme': { ja: '単語', en: 'Word' },
+  // [追加位置: legend.*]
 
   'projectList.title': { ja: 'プロジェクトを開く', en: 'Open Project' },
   'projectList.loading': { ja: '読み込み中...', en: 'Loading...' },
@@ -156,6 +160,7 @@ const translations = {
   'kuromoji.scriptNotLoaded': { ja: 'kuromojiのスクリプトが読み込まれていません。', en: 'Kuromoji script not loaded.' },
   'kuromoji.dictFailed': { ja: '辞書の読み込みに失敗しました。', en: 'Failed to load dictionary.' },
   'kuromoji.loadFailed': { ja: 'kuromojiの読み込みに失敗しました。', en: 'Failed to load kuromoji.' },
+  // [追加位置: kuromoji.* / status.* / toast.* / header.*]
 
   'color.vivid': { ja: 'ビビッド', en: 'Vivid' },
   'color.sunset': { ja: 'サンセット', en: 'Sunset' },

@@ -22,8 +22,20 @@ describe('scaledUnit', () => {
 })
 
 describe('fontSizeForValue / fontWeightForValue', () => {
-  it('頻度の最小・最大がフォントサイズ範囲の両端になる', () => {
-    const settings = { ...DEFAULT_SETTINGS, fontSizeRange: [10, 50] as [number, number] }
+  it('ゼロ基準では文字サイズが変換後の頻度に比例し、最小サイズを下回らない', () => {
+    const settings = {
+      ...DEFAULT_SETTINGS,
+      sizeBaseline: 'zero' as const,
+      sizeScale: 'sqrt' as const,
+      fontSizeRange: [10, 80] as [number, number],
+    }
+    expect(fontSizeForValue(100, 1, 100, settings)).toBe(80)
+    expect(fontSizeForValue(25, 1, 100, settings)).toBe(40)
+    expect(fontSizeForValue(1, 1, 100, settings)).toBe(10)
+  })
+
+  it('最小値基準では頻度の最小・最大がフォントサイズ範囲の両端になる', () => {
+    const settings = { ...DEFAULT_SETTINGS, sizeBaseline: 'min' as const, fontSizeRange: [10, 50] as [number, number] }
     expect(fontSizeForValue(1, 1, 9, settings)).toBe(10)
     expect(fontSizeForValue(9, 1, 9, settings)).toBe(50)
   })
