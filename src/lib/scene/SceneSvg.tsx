@@ -110,6 +110,11 @@ const WordView = memo(({ word, handlers, showBox }: WordViewProps) => (
       <text
         textAnchor="middle"
         dominantBaseline="central"
+        // 書き出した SVG を指定フォントのない環境で開いても語の幅が変わらないよう、実測した幅を持たせる。
+        // クラウドの語だけが対象（box.width が実測のテキスト幅。バブルでは円の直径）
+        {...(!handlers && !word.circle
+          ? { textLength: num(word.box.width), lengthAdjust: 'spacingAndGlyphs' as const }
+          : {})}
         fontSize={num(word.label.fontSize)}
         fontWeight={word.label.fontWeight}
         fill={word.label.fill}

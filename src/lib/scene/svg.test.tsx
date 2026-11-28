@@ -86,7 +86,7 @@ describe('sceneToSvgString', () => {
     expect(svg).toContain('transform="translate(800 400)"')
     expect(svg).toContain('<title>可視化: 12</title>')
     expect(svg).toContain('<title>色: 3</title>')
-    expect(svg).toContain('<text text-anchor="middle" dominant-baseline="central" font-size="48" font-weight="700" fill="#2563eb">可視化</text>')
+    expect(svg).toContain('<text text-anchor="middle" dominant-baseline="central" textLength="144" lengthAdjust="spacingAndGlyphs" font-size="48" font-weight="700" fill="#2563eb">可視化</text>')
     expect(svg).toContain('<circle r="40" fill="#f59e0b"')
   })
 
