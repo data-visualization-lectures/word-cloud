@@ -1,4 +1,5 @@
-import { defineConfig, type PluginOption, type Connect } from 'vite'
+import { defineConfig } from 'vitest/config'
+import type { PluginOption, Connect } from 'vite'
 import type { IncomingMessage, ServerResponse } from 'http'
 import react from '@vitejs/plugin-react'
 
@@ -45,4 +46,7 @@ export default defineConfig({
     outDir: 'docs',
   },
   plugins: [react(), createKuromojiPlugin()],
+  test: {
+    include: ['src/**/*.test.{ts,tsx}'],
+  },
 })
