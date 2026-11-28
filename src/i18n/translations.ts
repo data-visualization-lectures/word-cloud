@@ -19,6 +19,12 @@ const translations = {
   'processing.projectLoad': { ja: 'プロジェクトを読み込み中です', en: 'Loading project...' },
   'processing.projectSave': { ja: 'プロジェクトを保存中です', en: 'Saving project...' },
   'processing.savePrep': { ja: '保存準備中です', en: 'Preparing save...' },
+  'wordList.hint': {
+    ja: '× で語を除外します。2つ以上チェックすると1語に結合できます。頻度の棒は最大の語を100%とした長さです。',
+    en: 'Use × to exclude a word. Check two or more rows to merge them. Bars are scaled to the most frequent word.',
+  },
+  'wordList.select': { ja: '選択', en: 'Select' },
+  'wordList.term': { ja: '語', en: 'Word' },
   // [追加位置: wordList.*]
 
   'controls.description': {

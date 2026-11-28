@@ -1,6 +1,8 @@
 import { useMemo, useState } from 'react'
-import type { WordFrequency } from '../types'
+import type { PosType, WordFrequency } from '../types'
 import { useI18n } from '../i18n'
+import { POS_LABEL_KEYS } from '../constants/pos'
+import './wordList.css'
 
 interface WordListPanelProps {
   words: WordFrequency[]
@@ -16,6 +18,17 @@ export const WordListPanel = ({ words, onExclude, onMerge }: WordListPanelProps)
     () => words.reduce((sum, word) => sum + word.value, 0),
     [words],
   )
+  const maxValue = useMemo(
+    () => words.reduce((max, word) => Math.max(max, word.value), 0),
+    [words],
+  )
+
+  const posLabel = (pos: string | undefined) => {
+    if (!pos) return ''
+    return Object.prototype.hasOwnProperty.call(POS_LABEL_KEYS, pos)
+      ? t(POS_LABEL_KEYS[pos as PosType])
+      : pos
+  }
 
   const toggleSelected = (text: string) => {
     setSelected((prev) => {
@@ -37,7 +50,7 @@ export const WordListPanel = ({ words, onExclude, onMerge }: WordListPanelProps)
 
   return (
     <div className="word-list">
-      <p className="field-hint">{t('controls.wordListHint')}</p>
+      <p className="field-hint">{t('wordList.hint')}</p>
       <div className="word-list-actions">
         <button
           type="button"
@@ -50,19 +63,31 @@ export const WordListPanel = ({ words, onExclude, onMerge }: WordListPanelProps)
       </div>
       <div className="word-list-table-wrap">
         <table className="word-list-table">
+          <colgroup>
+            <col className="wl-col-select" />
+            <col className="wl-col-term" />
+            <col className="wl-col-freq" />
+            <col className="wl-col-share" />
+            <col className="wl-col-pos" />
+            <col className="wl-col-action" />
+          </colgroup>
           <thead>
             <tr>
-              <th aria-label="select" />
-              <th>{t('controls.wordList')}</th>
-              <th>{t('controls.frequency')}</th>
-              <th>{t('controls.share')}</th>
-              <th>{t('controls.posFilter')}</th>
-              <th />
+              <th aria-label={t('wordList.select')} />
+              <th>{t('wordList.term')}</th>
+              <th title={t('controls.frequency')}>{t('controls.frequency')}</th>
+              <th className="numeric" title={t('controls.share')}>
+                {t('controls.share')}
+              </th>
+              <th title={t('controls.posFilter')}>{t('controls.posFilter')}</th>
+              <th aria-label={t('controls.exclude')} />
             </tr>
           </thead>
           <tbody>
             {words.map((word) => {
               const share = total > 0 ? (word.value / total) * 100 : 0
+              const barWidth = maxValue > 0 ? (word.value / maxValue) * 100 : 0
+              const pos = posLabel(word.pos)
               return (
                 <tr key={word.text}>
                   <td>
@@ -73,17 +98,30 @@ export const WordListPanel = ({ words, onExclude, onMerge }: WordListPanelProps)
                       aria-label={word.text}
                     />
                   </td>
-                  <td className="word-list-term">{word.text}</td>
-                  <td className="numeric">{word.value}</td>
-                  <td className="numeric">{share.toFixed(1)}%</td>
-                  <td>{word.pos ?? ''}</td>
+                  <td className="word-list-term" title={word.text}>
+                    {word.text}
+                  </td>
                   <td>
+                    <div className="wl-freq">
+                      <span className="wl-bar-track" aria-hidden="true">
+                        <span className="wl-bar" style={{ width: `${barWidth}%` }} />
+                      </span>
+                      <span className="wl-freq-value">{word.value}</span>
+                    </div>
+                  </td>
+                  <td className="numeric">{share.toFixed(1)}%</td>
+                  <td className="wl-pos" title={pos}>
+                    {pos}
+                  </td>
+                  <td className="wl-action">
                     <button
                       type="button"
-                      className="text-button"
+                      className="text-button wl-exclude"
                       onClick={() => onExclude(word.text)}
+                      aria-label={`${t('controls.exclude')}: ${word.text}`}
+                      title={t('controls.exclude')}
                     >
-                      {t('controls.exclude')}
+                      ×
                     </button>
                   </td>
                 </tr>
