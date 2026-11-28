@@ -3,30 +3,16 @@ import { hierarchy, pack } from 'd3-hierarchy'
 import cloud from 'd3-cloud'
 import type { ViewMode, WordCloudSettings, WordFrequency } from '../types'
 import { getFontOption } from '../constants/fonts'
+import type { LayoutWord } from '../lib/layout/types'
 import {
   TEXT_HEIGHT_RATIO,
-  contrastingLabel,
-  createWordColorScale,
   fontSizeForValue,
   fontWeightForValue,
   getCanvasInsets,
+  getValueExtent,
   measureTextWidth,
   mulberry32,
-} from '../lib/layout'
-
-export interface LayoutWord extends WordFrequency {
-  fontSize: number
-  fontWeight: number
-  x: number
-  y: number
-  rotate: number
-  color: string
-  radius: number
-  width?: number
-  height?: number
-  showLabel: boolean
-  textColor?: string
-}
+} from '../lib/scales'
 
 interface LayoutResult {
   layoutWords: LayoutWord[]
@@ -156,7 +142,6 @@ const layoutBubbles = (
   width: number,
   height: number,
   settings: WordCloudSettings,
-  colorScale: (word: WordFrequency) => string,
   minValue: number,
   maxValue: number,
 ): LayoutWord[] => {
@@ -182,7 +167,6 @@ const layoutBubbles = (
     const value = node.data.value
     if (!text || value == null) return []
     const word: WordFrequency = { text, value, pos: node.data.pos }
-    const color = colorScale(word)
     const fontWeight = fontWeightForValue(word.value, minValue, maxValue, settings)
     const maxWidth = node.r * 2 * 0.86
     let fontSize = Math.min(node.r * 0.42, settings.fontSizeRange[1])
@@ -202,11 +186,9 @@ const layoutBubbles = (
       x: node.x + insets.left,
       y: node.y + insets.top,
       rotate: 0,
-      color,
       width: node.r * 2,
       height: node.r * 2,
       showLabel,
-      textColor: contrastingLabel(color),
     }]
   })
 }
@@ -221,13 +203,7 @@ export const useWordLayout = (
   const [layoutWords, setLayoutWords] = useState<LayoutWord[]>([])
   const [isCalculating, setIsCalculating] = useState(false)
 
-  const [minValue, maxValue] = (() => {
-    if (!words.length) return [0, 1] as const
-    const values = words.map((word) => word.value)
-    const min = Math.min(...values)
-    const max = Math.max(...values)
-    return [min, max] as const
-  })()
+  const [minValue, maxValue] = getValueExtent(words)
 
   const fontSizeRange = settings.fontSizeRange
   const rotationAngles = settings.rotationAngles
@@ -240,11 +216,10 @@ export const useWordLayout = (
     }
 
     setIsCalculating(true)
-    const colorScale = createWordColorScale(settings, words, minValue, maxValue)
     const rng = mulberry32(settings.layoutSeed || 1)
 
     if (mode === 'bubble') {
-      const mapped = layoutBubbles(words, width, height, settings, colorScale, minValue, maxValue)
+      const mapped = layoutBubbles(words, width, height, settings, minValue, maxValue)
       setLayoutWords(mapped)
       setIsCalculating(false)
       return
@@ -333,7 +308,6 @@ export const useWordLayout = (
           const scaledFontSize = baseFontSize * scale
           const x = ((word.x ?? 0) - cloudCenterX) * scale + insets.left + layoutWidth / 2
           const y = ((word.y ?? 0) - cloudCenterY) * scale + insets.top + layoutHeight / 2
-          const color = colorScale({ text: word.text ?? '', value: word.value, pos: word.pos })
           return {
             text: word.text ?? '',
             value: word.value,
@@ -344,11 +318,9 @@ export const useWordLayout = (
             x,
             y,
             rotate: word.rotate ?? 0,
-            color,
             width: (word.width ?? baseFontSize) * scale,
             height: (word.height ?? baseFontSize) * TEXT_HEIGHT_RATIO * scale,
             showLabel: true,
-            textColor: color,
           }
         })
 
@@ -388,21 +360,6 @@ export const useWordLayout = (
     maxValue,
     mode,
   ])
-
-  useEffect(() => {
-    if (!layoutWords.length) return
-    const colorScale = createWordColorScale(settings, words, minValue, maxValue)
-    setLayoutWords((prevWords) =>
-      prevWords.map((word) => {
-        const color = colorScale({ text: word.text, value: word.value, pos: word.pos })
-        return {
-          ...word,
-          color,
-          textColor: mode === 'bubble' ? contrastingLabel(color) : color,
-        }
-      }),
-    )
-  }, [settings.colorSchemeId, settings.colorRule, settings.canvasBackground, words, minValue, maxValue, mode])
 
   return { layoutWords, isCalculating }
 }

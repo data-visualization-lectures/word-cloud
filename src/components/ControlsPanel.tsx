@@ -8,6 +8,7 @@ import { useI18n } from '../i18n'
 import type { TranslationKey } from '../i18n'
 import { WordListPanel } from './WordListPanel'
 import { looksLikeFrequencyTable } from '../lib/textProcessing'
+import { POS_LABEL_KEYS } from '../constants/pos'
 
 interface ControlsPanelProps {
   text: string
@@ -43,13 +44,6 @@ const ROTATION_PRESETS: { id: string; labelKey: TranslationKey; angles: number[]
   { id: 'light', labelKey: 'controls.rotationLight', angles: [-30, -15, 0, 15, 30] },
   { id: 'wide', labelKey: 'controls.rotationWide', angles: [-60, -30, 0, 30, 60] },
 ]
-
-const POS_LABELS: Record<PosType, TranslationKey> = {
-  名詞: 'controls.posNoun',
-  動詞: 'controls.posVerb',
-  形容詞: 'controls.posAdj',
-  副詞: 'controls.posAdv',
-}
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value))
 const arraysEqual = (a: number[], b: number[]) => {
@@ -425,7 +419,7 @@ export const ControlsPanel = ({
                     checked={settings.enabledPos.includes(pos)}
                     onChange={() => togglePos(pos)}
                   />
-                  {t(POS_LABELS[pos])}
+                  {t(POS_LABEL_KEYS[pos])}
                 </label>
               ))}
             </div>

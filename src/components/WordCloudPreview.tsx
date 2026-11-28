@@ -1,13 +1,17 @@
 import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react'
 import { select } from 'd3-selection'
 import type { ViewMode, WordCloudSettings, WordFrequency } from '../types'
-import { useWordLayout, type LayoutWord } from '../hooks/useWordLayout'
+import { useWordLayout } from '../hooks/useWordLayout'
+import type { LayoutWord } from '../lib/layout/types'
 import { ASPECT_RATIOS } from '../constants/aspectRatios'
-import { CANVAS_BACKGROUND_COLORS, getColorScheme } from '../constants/colors'
+import { CANVAS_BACKGROUND_COLORS } from '../constants/colors'
 import { getFontOption } from '../constants/fonts'
 import { downloadFileName, visualizationToPngBlob } from '../lib/image-utils'
-import { POS_LEGEND_ITEMS } from '../lib/layout'
+import { createWordColorScale, getPosColors, labelColorOn } from '../lib/color'
+import { getValueExtent } from '../lib/scales'
+import { POS_OPTIONS } from '../types'
 import { useI18n } from '../i18n'
+import { POS_LABEL_KEYS } from '../constants/pos'
 
 export interface WordCloudPreviewHandle {
   getThumbnailBlob: () => Promise<Blob | null>
@@ -79,12 +83,18 @@ export const WordCloudPreview = forwardRef<WordCloudPreviewHandle, WordCloudPrev
     viewMode,
   )
 
+  const colorScale = useMemo(() => {
+    const [minValue, maxValue] = getValueExtent(words)
+    return createWordColorScale(settings, words, minValue, maxValue)
+  }, [settings, words])
+
   useImperativeHandle(ref, () => ({
     getThumbnailBlob: async () => {
       if (!layoutWords.length || !dimensions.width || !dimensions.height) return null
       try {
         return await visualizationToPngBlob({
           layoutWords,
+          colorScale,
           width: dimensions.width,
           height: dimensions.height,
           settings,
@@ -97,7 +107,7 @@ export const WordCloudPreview = forwardRef<WordCloudPreviewHandle, WordCloudPrev
         return null
       }
     },
-  }), [layoutWords, dimensions, settings, viewMode, backgroundColor])
+  }), [layoutWords, colorScale, dimensions, settings, viewMode, backgroundColor])
 
   useEffect(() => {
     if (!svgRef.current) return
@@ -188,7 +198,7 @@ export const WordCloudPreview = forwardRef<WordCloudPreviewHandle, WordCloudPrev
     merged
       .select<SVGCircleElement>('circle')
       .attr('r', (d: LayoutWord) => (viewMode === 'bubble' ? d.radius : 0))
-      .attr('fill', (d: LayoutWord) => d.color)
+      .attr('fill', (d: LayoutWord) => colorScale(d))
       .attr('opacity', viewMode === 'bubble' ? 1 : 0)
 
     merged
@@ -207,12 +217,13 @@ export const WordCloudPreview = forwardRef<WordCloudPreviewHandle, WordCloudPrev
       .select<SVGTextElement>('text')
       .text((d: LayoutWord) => (d.showLabel ? d.text : ''))
       .attr('font-family', font.cssStack)
-      .attr('fill', (d: LayoutWord) => (viewMode === 'bubble' ? (d.textColor ?? '#0f172a') : d.color))
+      .attr('fill', (d: LayoutWord) => (viewMode === 'bubble' ? labelColorOn(colorScale(d)) : colorScale(d)))
       .attr('font-size', (d: LayoutWord) => d.fontSize)
       .attr('font-weight', (d: LayoutWord) => d.fontWeight)
       .attr('transform', (d: LayoutWord) => `rotate(${d.rotate})`)
   }, [
     layoutWords,
+    colorScale,
     viewMode,
     dimensions.height,
     dimensions.width,
@@ -252,6 +263,7 @@ export const WordCloudPreview = forwardRef<WordCloudPreviewHandle, WordCloudPrev
     try {
       const blob = await visualizationToPngBlob({
         layoutWords,
+        colorScale,
         width: dimensions.width,
         height: dimensions.height,
         settings,
@@ -286,13 +298,7 @@ export const WordCloudPreview = forwardRef<WordCloudPreviewHandle, WordCloudPrev
     URL.revokeObjectURL(url)
   }
 
-  const scheme = getColorScheme(settings.colorSchemeId)
-  const posColors: Record<string, string> = {
-    名詞: scheme.colors[0],
-    動詞: scheme.colors[1] ?? scheme.colors[0],
-    形容詞: scheme.colors[2] ?? scheme.colors[0],
-    副詞: scheme.colors[3] ?? scheme.colors[0],
-  }
+  const posColors = getPosColors(settings.colorSchemeId)
 
   return (
     <section className="preview-panel">
@@ -357,10 +363,10 @@ export const WordCloudPreview = forwardRef<WordCloudPreviewHandle, WordCloudPrev
 
       {settings.colorRule === 'pos' && layoutWords.length > 0 && (
         <ul className="pos-legend">
-          {POS_LEGEND_ITEMS.map((item) => (
-            <li key={item.pos}>
-              <span className="pos-swatch" style={{ background: posColors[item.pos] }} />
-              {t(item.labelKey)}
+          {POS_OPTIONS.map((pos) => (
+            <li key={pos}>
+              <span className="pos-swatch" style={{ background: posColors[pos] }} />
+              {t(POS_LABEL_KEYS[pos])}
             </li>
           ))}
         </ul>

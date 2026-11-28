@@ -1,22 +1,12 @@
-import { CANVAS_BACKGROUND_COLORS, contrastTextColor } from '../constants/colors'
+import { CANVAS_BACKGROUND_COLORS } from '../constants/colors'
 import { getFontOption } from '../constants/fonts'
 import type { ViewMode, WordCloudSettings } from '../types'
-
-export interface DrawableWord {
-  text: string
-  x: number
-  y: number
-  rotate: number
-  fontSize: number
-  fontWeight: number
-  color: string
-  radius: number
-  showLabel: boolean
-  textColor?: string
-}
+import { labelColorOn, type WordColorScale } from './color'
+import type { LayoutWord } from './layout/types'
 
 export interface DrawOptions {
-  layoutWords: DrawableWord[]
+  layoutWords: LayoutWord[]
+  colorScale: WordColorScale
   width: number
   height: number
   settings: WordCloudSettings
@@ -36,6 +26,7 @@ const waitForFonts = async () => {
 
 export function drawVisualizationToCanvas({
   layoutWords,
+  colorScale,
   width,
   height,
   settings,
@@ -77,10 +68,11 @@ export function drawVisualizationToCanvas({
   }
 
   for (const word of layoutWords) {
+    const color = colorScale(word)
     if (viewMode === 'bubble' && word.radius > 0) {
       ctx.beginPath()
       ctx.arc(word.x, word.y, word.radius, 0, Math.PI * 2)
-      ctx.fillStyle = word.color
+      ctx.fillStyle = color
       ctx.fill()
     }
 
@@ -89,9 +81,7 @@ export function drawVisualizationToCanvas({
     ctx.save()
     ctx.translate(word.x, word.y)
     ctx.rotate((word.rotate * Math.PI) / 180)
-    ctx.fillStyle = viewMode === 'bubble'
-      ? (word.textColor ?? contrastTextColor(word.color))
-      : word.color
+    ctx.fillStyle = viewMode === 'bubble' ? labelColorOn(color) : color
     ctx.font = `${word.fontWeight} ${word.fontSize}px ${font.cssStack}`
     ctx.textAlign = 'center'
     ctx.textBaseline = 'middle'
