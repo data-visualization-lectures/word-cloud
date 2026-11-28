@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { DEFAULT_SETTINGS } from '../constants/settings'
 import { COLOR_SCHEMES } from '../constants/colors'
 import { POS_OPTIONS } from '../types'
 import type { CanvasBackground, ColorRule, WordFrequency } from '../types'
@@ -203,6 +204,18 @@ describe('getCanvasTextColors', () => {
       const bg = resolveBackgroundColor(background)
       expect(contrastRatio(primary, bg)).toBeGreaterThanOrEqual(4.5)
       expect(contrastRatio(muted, bg)).toBeGreaterThanOrEqual(4.5)
+    }
+  })
+})
+
+describe('品詞色: 4品詞以外の品詞', () => {
+  it('オブジェクトの組み込みプロパティと同名の品詞でも、代替色の文字列を返す', () => {
+    const settings = { ...DEFAULT_SETTINGS, colorRule: 'pos' as const }
+    const scale = createWordColorScale(settings, [], 1, 1)
+    for (const pos of ['constructor', 'toString', '__proto__', '感動詞']) {
+      const color = scale({ text: 'x', value: 1, pos })
+      expect(typeof color).toBe('string')
+      expect(color).toBe(scale({ text: 'y', value: 1, pos: '未知' }))
     }
   })
 })

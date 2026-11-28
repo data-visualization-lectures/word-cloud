@@ -79,7 +79,11 @@ export const createWordColorScale = (
 ): WordColorScale => {
   if (settings.colorRule === 'pos') {
     const posColors: Record<string, string> = getPosColors(settings.canvasBackground)
-    return (word) => posColors[word.pos ?? '名詞'] ?? FALLBACK_POS_COLOR
+    // 頻度表では品詞に任意の文字列が入るので、自身のキーだけを引く
+    return (word) => {
+      const pos = word.pos ?? '名詞'
+      return Object.hasOwn(posColors, pos) ? posColors[pos] : FALLBACK_POS_COLOR
+    }
   }
 
   if (settings.colorRule === 'frequency') {

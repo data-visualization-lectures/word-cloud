@@ -1,12 +1,14 @@
+import { color as parseColor } from 'd3-color'
 import { describe, expect, it } from 'vitest'
 import { getCanvasSize } from '../../constants/aspectRatios'
 import { DEFAULT_SETTINGS } from '../../constants/settings'
-import type { AspectRatio, ColorRule, ViewMode, WordCloudSettings, WordFrequency } from '../../types'
-import { getCanvasFrame, type Rect } from '../layout/frame'
+import type { ColorRule, ViewMode, WordCloudSettings, WordFrequency } from '../../types'
+import { getCanvasFrame } from '../layout/frame'
 import type { LayoutWord } from '../layout/types'
 import { buildScene } from './buildScene'
-import { estimateTextWidth, type LegendLabels } from './legend'
-import type { Scene, SceneShape } from './types'
+import type { LegendLabels } from './legend'
+import type { SceneShape } from './types'
+import { legendTexts } from './testKit'
 
 const JA_LABELS: LegendLabels = {
   frequency: '出現回数',
@@ -16,16 +18,7 @@ const JA_LABELS: LegendLabels = {
   sizeBubble: '円の面積は出現回数に比例',
   colorNotMeaningful: '色は語を見分けるためのもので、値は表しません',
   pos: { 名詞: '名詞', 動詞: '動詞', 形容詞: '形容詞', 副詞: '副詞' },
-}
-
-const EN_LABELS: LegendLabels = {
-  frequency: 'Frequency',
-  partOfSpeech: 'Part of speech',
-  range: '{min}–{max}',
-  sizeCloud: 'Larger text = more frequent',
-  sizeBubble: 'Circle area is proportional to frequency',
-  colorNotMeaningful: 'Colors only tell words apart and carry no value',
-  pos: { 名詞: 'Noun', 動詞: 'Verb', 形容詞: 'Adjective', 副詞: 'Adverb' },
+  other: 'その他',
 }
 
 const WORDS: WordFrequency[] = [
@@ -61,32 +54,7 @@ const make = (overrides: Partial<WordCloudSettings>, viewMode: ViewMode = 'cloud
   return { scene, frame, settings }
 }
 
-const legendTexts = (scene: Scene) => scene.legend
-  .filter((shape): shape is Extract<SceneShape, { kind: 'text' }> => shape.kind === 'text')
-  .map((shape) => shape.text)
-
-const shapeBounds = (shape: SceneShape): Rect => {
-  if (shape.kind === 'rect') return { x: shape.x, y: shape.y, width: shape.width, height: shape.height }
-  if (shape.kind === 'circle') return { x: shape.cx - shape.r, y: shape.cy - shape.r, width: shape.r * 2, height: shape.r * 2 }
-  const width = estimateTextWidth(shape.text, shape.fontSize, shape.fontWeight)
-  const left = shape.anchor === 'start' ? shape.x : shape.anchor === 'end' ? shape.x - width : shape.x - width / 2
-  const top = shape.baseline === 'middle' ? shape.y - shape.fontSize / 2 : shape.y - shape.fontSize
-  return { x: left, y: top, width, height: shape.fontSize }
-}
-
-const expectInside = (scene: Scene, rect: Rect) => {
-  for (const shape of scene.legend) {
-    const b = shapeBounds(shape)
-    expect(b.x).toBeGreaterThanOrEqual(rect.x - 0.5)
-    expect(b.y).toBeGreaterThanOrEqual(rect.y - 0.5)
-    expect(b.x + b.width).toBeLessThanOrEqual(rect.x + rect.width + 0.5)
-    expect(b.y + b.height).toBeLessThanOrEqual(rect.y + rect.height + 0.5)
-  }
-}
-
 const COLOR_RULES: ColorRule[] = ['frequency', 'pos', 'scheme']
-const VIEW_MODES: ViewMode[] = ['cloud', 'bubble']
-const ASPECTS: AspectRatio[] = ['landscape', 'square', 'portrait']
 
 describe('buildScene: 語', () => {
   it('クラウドでは色付きのラベルだけを持ち、円を持たない', () => {
@@ -110,9 +78,30 @@ describe('buildScene: 語', () => {
     }
     expect(scene.words[3].label).toBeNull()
     for (const word of scene.words.slice(0, 3)) {
-      expect(['#0f172a', '#f8fafc']).toContain(word.label!.fill)
+      expect(['#0f172a', '#ffffff']).toContain(word.label!.fill)
       expect(word.label!.fill).not.toBe(word.circle!.fill)
     }
+  })
+
+  it('バブルのラベルは、暗い円には明色（#ffffff）、明るい円には濃色（#0f172a）', () => {
+    // mono の頻度配色は、最小頻度が明るい灰色、最大頻度がほぼ黒。両方の組み合わせが現れる
+    const { scene } = make({ colorRule: 'frequency', colorSchemeId: 'mono', sizeScale: 'linear' }, 'bubble')
+    const luminance = (css: string) => {
+      const { r, g, b } = parseColor(css)!.rgb()
+      const lin = (c: number) => ((c / 255) <= 0.04045 ? c / 255 / 12.92 : ((c / 255 + 0.055) / 1.055) ** 2.4)
+      return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b)
+    }
+    const withLabels = scene.words.filter((word) => word.label)
+    const fills = withLabels.map((word) => word.label!.fill)
+    expect(fills).toContain('#ffffff')
+    expect(fills).toContain('#0f172a')
+    for (const word of withLabels) {
+      const dark = luminance(word.circle!.fill) < 0.18
+      expect(word.label!.fill).toBe(dark ? '#ffffff' : '#0f172a')
+    }
+    // 最大頻度（ほぼ黒の円）は明色、最小頻度（明るい灰色の円）は濃色
+    expect(scene.words.find((word) => word.key === '可視化')!.label!.fill).toBe('#ffffff')
+    expect(scene.words.find((word) => word.key === '美しい')!.label!.fill).toBe('#0f172a')
   })
 
   it('背景とフォントを設定から決める', () => {
@@ -192,25 +181,6 @@ describe('buildScene: 凡例', () => {
         if (shape.kind !== 'text') continue
         expect(shape.fontSize).toBeGreaterThanOrEqual(11)
         expect(shape.fontSize).toBeLessThanOrEqual(15)
-      }
-    }
-  })
-
-  describe('凡例の図形はすべて frame.legend の矩形内にある', () => {
-    for (const colorRule of COLOR_RULES) {
-      for (const viewMode of VIEW_MODES) {
-        for (const aspectRatio of ASPECTS) {
-          for (const [lang, labels] of [['ja', JA_LABELS], ['en', EN_LABELS]] as const) {
-            for (const chartSource of ['', '出典: 講義アンケート 2026']) {
-              it(`${colorRule} / ${viewMode} / ${aspectRatio} / ${lang} / 出典${chartSource ? 'あり' : 'なし'}`, () => {
-                const { scene, frame } = make({ colorRule, aspectRatio, chartSource, chartTitle: 'タイトル' }, viewMode, labels)
-                expect(frame.legend).not.toBeNull()
-                expect(scene.legend.length).toBeGreaterThan(0)
-                expectInside(scene, frame.legend!)
-              })
-            }
-          }
-        }
       }
     }
   })

@@ -171,6 +171,7 @@ const translations = {
   'legend.sizeCloud': { ja: '文字が大きいほど出現回数が多い', en: 'Larger text = more frequent' },
   'legend.sizeBubble': { ja: '円の面積は出現回数に比例', en: 'Circle area is proportional to frequency' },
   'legend.colorNotMeaningful': { ja: '色は語を見分けるためのもので、値は表しません', en: 'Colors only tell words apart and carry no value' },
+  'legend.other': { ja: 'その他', en: 'Other' },
   // [追加位置: legend.*]
 
   'projectList.title': { ja: 'プロジェクトを開く', en: 'Open Project' },
