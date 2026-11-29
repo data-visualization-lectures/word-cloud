@@ -1,0 +1,6 @@
+/* 操作パネルの追加スタイル。基本のスタイルは src/App.css にある */
+
+.accordion-toggle:focus-visible {
+  outline: 2px solid #6366f1;
+  outline-offset: 2px;
+}

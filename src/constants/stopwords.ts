@@ -74,3 +74,38 @@ export const DEFAULT_JA_STOPWORDS = [
   'より',
   'また',
 ]
+
+/**
+ * 英語の一般的な機能語（冠詞・前置詞・接続詞・代名詞・be 動詞・助動詞・縮約形など）。
+ * 比較は normalizeToken 後（NFKC・小文字）の語で行うので、すべて小文字で書く。
+ * 縮約形のアポストロフィは ASCII の ' に統一している（tokenizeText が語中の ’ を ' にそろえる）。
+ */
+export const DEFAULT_EN_STOPWORDS = [
+  // 冠詞
+  'the', 'a', 'an',
+  // 接続詞
+  'and', 'or', 'but', 'so', 'if', 'because', 'while', 'until', 'than',
+  // 前置詞
+  'of', 'in', 'on', 'at', 'by', 'for', 'with', 'about', 'against', 'between', 'into', 'through', 'during',
+  'before', 'after', 'above', 'below', 'to', 'from', 'up', 'down', 'over', 'under', 'out', 'off',
+  'within', 'without', 'as',
+  // 代名詞・限定詞
+  'i', 'me', 'my', 'you', 'your', 'he', 'him', 'his', 'she', 'her',
+  'it', 'its', 'we', 'us', 'our', 'they', 'them', 'their',
+  'this', 'that', 'these', 'those', 'who', 'whom', 'which', 'what',
+  // be 動詞・助動詞
+  'am', 'is', 'are', 'was', 'were', 'be', 'been', 'being',
+  'do', 'does', 'did', 'have', 'has', 'had',
+  'will', 'would', 'shall', 'should', 'can', 'could', 'may', 'might', 'must',
+  // 副詞・その他の機能語
+  'not', 'no', 'very', 'too', 'just', 'also', 'only', 'then', 'there', 'here', 'when', 'where', 'why', 'how',
+  'more', 'most', 'other', 'such', 'same', 'both', 'each', 'all', 'any', 'some',
+  // 縮約形
+  "don't", "doesn't", "didn't", "isn't", "aren't", "wasn't", "weren't", "haven't", "hasn't", "hadn't",
+  "won't", "wouldn't", "can't", "couldn't", "shouldn't",
+  "it's", "i'm", "you're", "we're", "they're", "he's", "she's", "that's", "there's", "let's",
+  "i've", "you've", "we've", "they've", "i'll", "you'll", "we'll", "they'll",
+]
+
+/** ストップワード欄の初期値（1行1語）。日本語と英語の既定ストップワードを合わせたもの */
+export const DEFAULT_STOPWORDS_TEXT = [...DEFAULT_JA_STOPWORDS, ...DEFAULT_EN_STOPWORDS].join('\n')

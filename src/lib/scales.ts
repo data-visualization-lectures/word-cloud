@@ -1,10 +1,7 @@
-import { scaleLinear, scaleOrdinal } from 'd3-scale'
-import { contrastTextColor, getColorScheme, getSequentialRange } from '../constants/colors'
 import { getFontOption } from '../constants/fonts'
 import type { WordCloudSettings, WordFrequency } from '../types'
 
-export const TEXT_HEIGHT_RATIO = 0.75
-
+/** シード付き擬似乱数（同じシードなら同じ配置を再現するため） */
 export const mulberry32 = (seed: number) => {
   let a = seed >>> 0
   return () => {
@@ -15,13 +12,15 @@ export const mulberry32 = (seed: number) => {
   }
 }
 
-export const getCanvasInsets = (settings: WordCloudSettings) => {
-  return {
-    top: settings.chartTitle.trim() ? 40 : 12,
-    bottom: settings.chartSource.trim() ? 28 : 12,
-    left: 12,
-    right: 12,
+export const getValueExtent = (words: WordFrequency[]): [number, number] => {
+  if (!words.length) return [0, 1]
+  let min = Infinity
+  let max = -Infinity
+  for (const word of words) {
+    if (word.value < min) min = word.value
+    if (word.value > max) max = word.value
   }
+  return [min, max]
 }
 
 const transformValue = (value: number, scale: WordCloudSettings['sizeScale']) => {
@@ -30,6 +29,7 @@ const transformValue = (value: number, scale: WordCloudSettings['sizeScale']) =>
   return value
 }
 
+/** 頻度を最小〜最大の範囲で 0〜1 に正規化する（全語が同じ頻度なら 1）。色とウェイトに使う */
 export const scaledUnit = (
   value: number,
   minValue: number,
@@ -49,8 +49,14 @@ export const fontSizeForValue = (
   maxValue: number,
   settings: WordCloudSettings,
 ) => {
-  const unit = scaledUnit(value, minValue, maxValue, settings.sizeScale)
   const [minSize, maxSize] = settings.fontSizeRange
+  if (settings.sizeBaseline === 'zero') {
+    // 頻度0をサイズ0とみなす。最小サイズは可読性のための下限としてだけ使う
+    const tMax = transformValue(maxValue, settings.sizeScale)
+    const unit = tMax > 0 ? transformValue(value, settings.sizeScale) / tMax : 1
+    return Math.max(minSize, unit * maxSize)
+  }
+  const unit = scaledUnit(value, minValue, maxValue, settings.sizeScale)
   return minSize + unit * (maxSize - minSize)
 }
 
@@ -84,45 +90,3 @@ export const measureTextWidth = (
   measureContext.font = `${fontWeight} ${fontSize}px ${font.cssStack}`
   return measureContext.measureText(text).width
 }
-
-export const createWordColorScale = (
-  settings: WordCloudSettings,
-  words: WordFrequency[],
-  minValue: number,
-  maxValue: number,
-) => {
-  const scheme = getColorScheme(settings.colorSchemeId)
-
-  if (settings.colorRule === 'pos') {
-    const posColors: Record<string, string> = {
-      名詞: scheme.colors[0],
-      動詞: scheme.colors[1] ?? scheme.colors[0],
-      形容詞: scheme.colors[2] ?? scheme.colors[0],
-      副詞: scheme.colors[3] ?? scheme.colors[0],
-    }
-    return (word: WordFrequency) => posColors[word.pos ?? '名詞'] ?? '#6b7280'
-  }
-
-  if (settings.colorRule === 'frequency') {
-    const range = getSequentialRange(settings.colorSchemeId, settings.canvasBackground)
-    if (minValue === maxValue) {
-      return () => range[1]
-    }
-    const frequencyColorScale = scaleLinear<string>().domain([minValue, maxValue]).range(range)
-    return (word: WordFrequency) => frequencyColorScale(word.value)
-  }
-
-  const schemeColorScale = scaleOrdinal<string, string>()
-    .domain(words.map((word) => word.text))
-    .range(scheme.colors)
-  return (word: WordFrequency) => schemeColorScale(word.text)
-}
-
-export const contrastingLabel = (fill: string) => contrastTextColor(fill)
-
-export const POS_LEGEND_ITEMS: Array<{ pos: string; labelKey: 'controls.posNoun' | 'controls.posVerb' | 'controls.posAdj' | 'controls.posAdv' }> = [
-  { pos: '名詞', labelKey: 'controls.posNoun' },
-  { pos: '動詞', labelKey: 'controls.posVerb' },
-  { pos: '形容詞', labelKey: 'controls.posAdj' },
-  { pos: '副詞', labelKey: 'controls.posAdv' },
-]
